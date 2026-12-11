@@ -11,3 +11,7 @@ src/server/generated/
 *.pt-BR.md
 docs/kaua-tarefas/
 docs/temp/*
+.claude/skills/prisma-*
+.windsurf/skills/prisma-*
+.agents/skills/prisma-*
+skills-lock.json
