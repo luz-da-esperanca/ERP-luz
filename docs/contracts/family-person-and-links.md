@@ -1,0 +1,188 @@
+# Family, Person and Family Link Contract (`TF-01-02` / `PB-03` / `PB-04`)
+
+- **Status:** Implementation candidate — review pending
+- **Version:** 0.1.0
+- **Owner:** Gabriel (dev) (`@gaboliveira-alt`)
+- **Reviewer:** Fabricio (`@Fabricio-Fontenele`)
+- **Source:** `TF-01-02`, `PB-03`, `PB-04`, `RF-CAD-01`, `RF-CAD-02`, `RF-CAD-03`, `RF-CAD-08`, `RF-CAD-11`, `VAL-01` to `VAL-04`, `VAL-07`, `OP-01` to `OP-04`, `LAC-02`
+- **Dependencies:** [Common Identifiers](./common-identifiers.md), [Common Errors](./common-errors.md), [Common API Contracts](./common-api-contracts.md), [Access and Session](./access-and-session.md), [Pending Institutional Decisions](./pending-institutional-decisions.md)
+
+## 1. Purpose
+
+Define the server contract for the registration module: creating and consulting a Family (`RF-CAD-01`), creating an Assisted Person with a valid unique personal CPF (`RF-CAD-02`, `VAL-02`), and recording the Family Link that binds the two (`RF-CAD-03`).
+
+The contract is what `TF-01-03` consumes. It fixes request and response shapes, validation errors, authorization rules and transaction guarantees so the interface can be built against it before every endpoint exists.
+
+## 2. Implementation status
+
+| Part | Requirement | Status |
+| --- | --- | --- |
+| Family create and consultation | `RF-CAD-01`, `RF-CAD-08` (`PB-03`) | Implemented in this change |
+| Person create with valid unique CPF | `RF-CAD-02`, `RF-CAD-08` (`PB-04`) | Specified below; implementation in the next slice |
+| Family link, atomic minimum registration | `RF-CAD-03`, `RF-CAD-11` (`PB-04`) | Specified below; implementation in the next slice |
+
+Sections 3 to 6 describe the implemented Family endpoints. Sections 7 and 8 describe the Person and Family Link endpoints that this issue commits to deliver; their acceptance is not claimed until the corresponding slices land.
+
+## 3. Domain rules and the pending `LAC-02` state
+
+### 3.1 Family number (`RF-CAD-01`, `ADR-0002`)
+
+- The number is **server allocated** from a PostgreSQL sequence and formatted as `FAM-` plus a six-digit zero-padded suffix (`FAM-000001`).
+- It is unique, never reused, and **immutable**: a `BEFORE UPDATE` trigger rejects any change to `number`, and a `CHECK` constraint rejects a value that is not in the canonical format. The client never supplies it.
+- It is a human-readable registry key. It is **not** an identity key and never appears in audit snapshots as an entity identifier; the internal UUIDv7 `id` remains the identity (`ADR-0002`).
+
+### 3.2 Optional family data (`RF-CAD-01`, `RF-CAD-08`, `VAL-01`, `VAL-12`)
+
+Every registration field is optional. Absence is stored as `null` and returned as `null`; it is never replaced by a default, a zero, an empty string or a placeholder.
+
+| Field | Type | Bound | Normalization |
+| --- | --- | --- | --- |
+| `name` | string or `null` | `1..150` | Trimmed; blank means absent |
+| `address` | string or `null` | `1..200` | Trimmed; blank means absent |
+| `neighborhood` | string or `null` | `1..100` | Trimmed; blank means absent |
+| `postalCode` | string or `null` | exactly 8 digits | Accepts `69000000` or `69000-000`; stored as `69000-000` |
+| `locationType` | `URBAN`, `RURAL` or `null` | closed list | Enforced again by a PostgreSQL enum |
+| `phone` | string or `null` | `8..20` characters | Digits, `(`, `)`, `-`, `+` or space only |
+
+An informed value that is malformed is **rejected** with a field error; it is never dropped silently (`VAL-01`, `VAL-12`).
+
+### 3.3 What this contract deliberately does not do
+
+- It creates no financial CRM, no donation valuation and no commercial stock record.
+- It does not require or assign a Family Reference Person (`titular`). `LAC-02` is pending, so a Family may be created with no `titular` and none is designated automatically (`RF-CAD-04`, `AC-26`).
+- It does not count members, close families or edit family data; those belong to `PB-06`.
+
+## 4. Authorization matrix (`RF-ACS-03`, `OP-09`)
+
+Profiles follow the ERS 2.3 responsibilities. The profile matrix itself remains a proposal under `LAC-08`.
+
+| Operation | Allowed profiles |
+| --- | --- |
+| `GET /api/v1/families` | `COORDINATOR`, `SOCIAL_ASSISTANCE`, `PERIODIC_ACTIVITY`, `POINT_IN_TIME_SERVICE`, `STOCK_DISTRIBUTION` |
+| `GET /api/v1/families/number/:number` | same as above |
+| `GET /api/v1/families/:id` | same as above |
+| `POST /api/v1/families` | `COORDINATOR`, `SOCIAL_ASSISTANCE` |
+
+A user holding only `ADMIN` or `BAZAR` receives `403 FORBIDDEN`; an expired or absent session receives `401 AUTH_REQUIRED`. Authorization is enforced on the server for every read and every write (`OP-09`).
+
+## 5. Family endpoints
+
+### 5.1 `POST /api/v1/families`
+
+- **Headers:** `Idempotency-Key: <UUIDv4|UUIDv7>` (required, `OP-02`).
+- **Request body:** all fields optional.
+
+```json
+{
+  "name": "Família dos Santos",
+  "address": "Rua das Flores, 120",
+  "neighborhood": "Jardim Esperança",
+  "postalCode": "69000000",
+  "locationType": "URBAN",
+  "phone": "(92) 98888-7777"
+}
+```
+
+- **Response `201 Created`:**
+
+```json
+{
+  "id": "0199a1b2-7c8a-7def-8123-456789abcdef",
+  "number": "FAM-000001",
+  "name": "Família dos Santos",
+  "address": "Rua das Flores, 120",
+  "neighborhood": "Jardim Esperança",
+  "postalCode": "69000-000",
+  "locationType": "URBAN",
+  "phone": "(92) 98888-7777",
+  "createdAt": "2026-12-28T12:00:00.000Z"
+}
+```
+
+These nine keys are the complete response surface; an unknown request field returns `400 INVALID_REQUEST`.
+
+### 5.2 `GET /api/v1/families`
+
+Query parameters: `number` (exact match, case-insensitive), `search` (case-insensitive substring of `name`), `page` (positive integer, default `1`), `pageSize` (`1..100`, default `20`).
+
+Response `200 OK` uses the common page envelope: `items`, `page`, `pageSize`, `totalItems`, `totalPages`. Unknown or malformed query parameters return `400 INVALID_REQUEST`.
+
+### 5.3 `GET /api/v1/families/number/:number`
+
+Returns the family with that exact number, or `404 RESOURCE_NOT_FOUND`. The number is read from the path, never from a query string that could reach a log.
+
+### 5.4 `GET /api/v1/families/:id`
+
+Returns the family by internal UUIDv7 `id`, or `404 RESOURCE_NOT_FOUND` for an unknown or malformed identifier.
+
+## 6. Validation, errors and guarantees
+
+| Situation | Status | `code` | `errors[].field` |
+| --- | --- | --- | --- |
+| Missing or malformed `Idempotency-Key` | `400` | `INVALID_REQUEST` | — |
+| Unknown body or query field | `400` | `INVALID_REQUEST` | — |
+| No session or expired session | `401` | `AUTH_REQUIRED` | — |
+| Profile not allowed | `403` | `FORBIDDEN` | — |
+| Unknown family | `404` | `RESOURCE_NOT_FOUND` | — |
+| Same key, different payload | `409` | `IDEMPOTENCY_CONFLICT` | — |
+| Wrong type, length, enum or format | `422` | `VALIDATION_FAILED` | `name`, `address`, `neighborhood`, `postalCode`, `locationType`, `phone` |
+
+Field codes are `INVALID_FORMAT`, `INVALID_LENGTH` and `INVALID_ENUM`.
+
+**Transaction guarantees (`OP-01`, `OP-02`, `RF-ACS-04`, `RF-ACS-05`):**
+
+- The family row, its audit entry and its idempotency confirmation are written in **one transaction**. A failure leaves no partial family and no partial history.
+- Replaying the same `Idempotency-Key` with the same normalized payload returns the original `201` body; a different payload returns `409`.
+- The audit entry is `entityType: "FAMILY"`, `action: "CREATE"`, `before: null`, `after` equal to the response body, with the authenticated `actorId` and `operationId`.
+- The family number allocation follows PostgreSQL sequence semantics: rolled-back attempts leave gaps, and gaps never expose a reused number.
+
+## 7. Person endpoints (specified — implementation pending)
+
+### 7.1 `POST /api/v1/persons`
+
+Creates an Assisted Person and, when `familyId` is informed, its Family Link in the same transaction (`RF-CAD-11`: both or neither).
+
+- **Headers:** `Idempotency-Key` (required).
+- **Request body:**
+
+```json
+{
+  "name": "Maria da Silva",
+  "cpf": "123.456.789-09",
+  "birthDate": "1990-04-12",
+  "familyId": "0199a1b2-7c8a-7def-8123-456789abcdef",
+  "kinship": "MOTHER",
+  "linkStartDate": "2026-12-28"
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `name` | Required, trimmed, `1..150` (`VAL-01`) |
+| `cpf` | Required, `VAL-02`: 11 digits with leading zeros preserved, usual mask or digits only, normalized before comparison; letters, wrong length, repeated digits and bad check digits are rejected without reusing part of a malformed input. The normalized CPF belongs to exactly one person |
+| `birthDate` | Optional `YYYY-MM-DD`; `null` means "unknown" and is flagged, never replaced by a fictional date (`VAL-03`, `LAC-02`) |
+| `familyId` | Required for minimum registration; must exist and be readable by the actor (`VAL-07`) |
+| `kinship` | Optional; only stored when informed and applicable; never inferred |
+| `linkStartDate` | Required when `familyId` is informed; inclusive start of `[startDate, endDate)` (`VAL-04`) |
+| `sex`, `documentId`, `occupation`, `educationLevel`, `phone` | Optional in the minimum registration (`RF-CAD-02`, `PB-04`) |
+
+No `titular` field exists in this payload: `LAC-02` is pending, so none may be required or assigned (`AC-26`).
+
+- **Response `201 Created`:** the person with its `familyLink` object (`familyId`, `kinship`, `startDate`, `endDate: null`).
+- **Errors:** `422 VALIDATION_FAILED` with fields `name`, `cpf`, `birthDate`, `familyId`, `kinship`, `linkStartDate`; `409 CONFLICT` when the normalized CPF already belongs to another person (`AC-20`), including under concurrent creation; `404 RESOURCE_NOT_FOUND` for an unknown family.
+
+### 7.2 `GET /api/v1/persons` and `GET /api/v1/persons/:id`
+
+Query parameters: `search` (case-insensitive substring of `name`), `familyId`, `page`, `pageSize`, returning the common page envelope. CPF is never accepted as a path or query identifier (`ADR-0002`, `RNF-SEG-04`).
+
+## 8. Family link rules (specified — implementation pending)
+
+- A link is a half-open period `[startDate, endDate)`; `endDate`, when present, is strictly greater than `startDate` (`VAL-04`).
+- The same person–family pair may not have overlapping periods. A period may start exactly when the previous one ends.
+- Simultaneous links to different families are **not** decided here: `LAC-02` is pending and no such rule may be invented.
+- Person and link are created together or not at all (`RF-CAD-11`, `OP-01`).
+- The absence of a `titular` never blocks a link (`RF-CAD-03`, `AC-26`).
+
+## 9. Open points owned by `LAC-02`
+
+`LAC-02` remains pending. This contract therefore fixes nothing about: birth date obligation, simultaneous families, the number and criteria of reference persons, retroactive link correction, or unification of old duplicates. Each stays unimplemented until an approved decision exists.
