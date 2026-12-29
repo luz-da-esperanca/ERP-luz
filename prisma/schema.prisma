@@ -220,3 +220,23 @@ model StockOrigin {
   @@index([kind])
   @@map("stock_origins")
 }
+
+model Family {
+  id           String               @id @db.Uuid
+  number       String               @unique @default(dbgenerated("next_family_number()")) @db.VarChar(23)
+  name         String?              @db.VarChar(150)
+  address      String?              @db.VarChar(200)
+  neighborhood String?              @db.VarChar(100)
+  postalCode   String?              @map("postal_code") @db.VarChar(9)
+  locationType FamilyLocationType?  @map("location_type")
+  phone        String?              @db.VarChar(20)
+  createdAt    DateTime             @map("created_at") @db.Timestamptz(3)
+
+  @@index([name, id])
+  @@map("families")
+}
+
+enum FamilyLocationType {
+  URBAN
+  RURAL
+}

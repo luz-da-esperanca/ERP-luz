@@ -42,7 +42,13 @@ export function readIdentifierFilter(value: unknown): string | undefined {
 }
 
 export function readRouteIdentifier(params: unknown): string {
-  return isObjectRecord(params) && typeof params.id === 'string' ? params.id.toLowerCase() : '';
+  return readRouteParameter(params, 'id').toLowerCase();
+}
+
+export function readRouteParameter(params: unknown, name: string): string {
+  if (!isObjectRecord(params)) return '';
+  const value = params[name];
+  return typeof value === 'string' ? value : '';
 }
 
 export function readFactDate(body: Record<string, unknown>): string | undefined {

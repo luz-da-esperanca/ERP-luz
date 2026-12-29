@@ -4,6 +4,9 @@ import { PrismaAccessRepository } from '../modules/access/infrastructure/prisma-
 import type { ProjectsRepositoryPort } from '../modules/activities/application/projects-service.ts';
 import { InMemoryProjectsRepository } from '../modules/activities/infrastructure/in-memory-projects-repository.ts';
 import { PrismaProjectsRepository } from '../modules/activities/infrastructure/prisma-projects-repository.ts';
+import type { RegistrationRepositoryPort } from '../modules/registration/application/registration-service.ts';
+import { InMemoryRegistrationRepository } from '../modules/registration/infrastructure/in-memory-registration-repository.ts';
+import { PrismaRegistrationRepository } from '../modules/registration/infrastructure/prisma-registration-repository.ts';
 import { InMemoryAuditTrail, InMemoryIdempotencyStore } from '../modules/shared/infrastructure/in-memory-audit-and-idempotency.ts';
 import { PrismaAuditTrail, PrismaIdempotencyStore } from '../modules/shared/prisma-audit-and-idempotency.ts';
 import type { MutationContext, TransactionRunner } from '../modules/shared/transactions.ts';
@@ -22,15 +25,18 @@ export interface Persistence {
   readonly stockOriginsRepository: StockOriginsRepositoryPort;
   readonly accessRepository: AccessRepositoryPort;
   readonly projectsRepository: ProjectsRepositoryPort;
+  readonly registrationRepository: RegistrationRepositoryPort;
   readonly stockOriginTransactions: TransactionRunner<MutationContext<StockOriginsRepositoryPort>>;
   readonly accessTransactions: TransactionRunner<MutationContext<AccessRepositoryPort>>;
   readonly projectTransactions: TransactionRunner<MutationContext<ProjectsRepositoryPort>>;
+  readonly registrationTransactions: TransactionRunner<MutationContext<RegistrationRepositoryPort>>;
 }
 
 export function createPrismaPersistence(client: PrismaClient, clock: () => Date = () => new Date()): Persistence {
   const accessRepository = new PrismaAccessRepository(client);
   const projectsRepository = new PrismaProjectsRepository(client);
   const stockOriginsRepository = new PrismaStockOriginsRepository(client);
+  const registrationRepository = new PrismaRegistrationRepository(client);
   async function run<Result>(work: (transaction: Prisma.TransactionClient) => Promise<Result>): Promise<Result> {
     try {
       return await client.$transaction(work, { maxWait: 10_000, timeout: 10_000 });
@@ -49,6 +55,7 @@ export function createPrismaPersistence(client: PrismaClient, clock: () => Date 
     stockOriginsRepository,
     accessRepository,
     projectsRepository,
+    registrationRepository,
     accessTransactions: (work) => run((transaction) => work({
       repository: new PrismaAccessRepository(transaction),
       auditTrail: new PrismaAuditTrail(transaction, clock),
@@ -56,6 +63,11 @@ export function createPrismaPersistence(client: PrismaClient, clock: () => Date 
     })),
     projectTransactions: (work) => run((transaction) => work({
       repository: new PrismaProjectsRepository(transaction),
+      auditTrail: new PrismaAuditTrail(transaction, clock),
+      idempotency: new PrismaIdempotencyStore(transaction, clock),
+    })),
+    registrationTransactions: (work) => run((transaction) => work({
+      repository: new PrismaRegistrationRepository(transaction),
       auditTrail: new PrismaAuditTrail(transaction, clock),
       idempotency: new PrismaIdempotencyStore(transaction, clock),
     })),
@@ -76,8 +88,10 @@ export function createInMemoryPersistence(
   const projectsRepository = new InMemoryProjectsRepository();
   const stockCatalogRepository = new InMemoryStockCatalogRepository();
   const stockOriginsRepository = new InMemoryStockOriginsRepository(clock);
+  const registrationRepository = new InMemoryRegistrationRepository();
   const idempotency = new InMemoryIdempotencyStore();
-  const participants = [accessRepository, projectsRepository, stockCatalogRepository, stockOriginsRepository, auditTrail, idempotency];
+  const participants = [accessRepository, projectsRepository, stockCatalogRepository, stockOriginsRepository,
+    registrationRepository, auditTrail, idempotency];
   let pending: Promise<unknown> = Promise.resolve();
   function runner<Repository>(repository: Repository): TransactionRunner<MutationContext<Repository>> {
     return (work) => {
@@ -95,7 +109,9 @@ export function createInMemoryPersistence(
     };
   }
   return { accessRepository, projectsRepository, stockCatalogRepository, stockOriginsRepository,
+    registrationRepository,
     stockCatalogTransactions: runner(stockCatalogRepository),
     accessTransactions: runner(accessRepository), projectTransactions: runner(projectsRepository),
+    registrationTransactions: runner(registrationRepository),
     stockOriginTransactions: runner(stockOriginsRepository) };
 }
