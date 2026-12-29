@@ -127,3 +127,27 @@ it('rejects unauthenticated, unauthorized and malformed family requests at the H
   expect((await create({ phone: 'abc' })).statusCode).toBe(422);
   expect((await create({ name: 'x'.repeat(151) })).statusCode).toBe(422);
 });
+
+it('rejects phone numbers with no digits or embedded control characters', async () => {
+  const { create } = await setup();
+  for (const phone of ['--------', '1234\n5678', '1234\t5678']) {
+    const response = await create({ phone });
+    expect.soft(response.statusCode).toBe(422);
+    expect.soft(response.json()).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      errors: [{ field: 'phone', code: 'INVALID_FORMAT' }],
+    });
+  }
+});
+
+it('preserves full family access when a coordinator also records attendance', async () => {
+  const { app, headers, create } = await setup(['PERIODIC_ACTIVITY', 'COORDINATOR']);
+  const response = await create({ name: 'Família Exemplo', phone: '+55 92 99999-1234' });
+  expect(response.statusCode).toBe(201);
+  const family = response.json<FamilyResponse>();
+  expect(family.phone).toBe('+55 92 99999-1234');
+
+  const detail = await app.inject({ method: 'GET', url: `/api/v1/families/number/${family.number}`, headers });
+  expect(detail.statusCode).toBe(200);
+  expect(detail.json()).toEqual(family);
+});

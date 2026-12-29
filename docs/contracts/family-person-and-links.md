@@ -42,7 +42,7 @@ Every registration field is optional. Absence is stored as `null` and returned a
 | `neighborhood` | string or `null` | `1..100` | Trimmed; blank means absent |
 | `postalCode` | string or `null` | exactly 8 digits | Accepts `69000000` or `69000-000`; stored as `69000-000` |
 | `locationType` | `URBAN`, `RURAL` or `null` | closed list | Enforced again by a PostgreSQL enum |
-| `phone` | string or `null` | `8..20` characters | Digits, `(`, `)`, `-`, `+` or space only |
+| `phone` | string or `null` | `8..20` characters after trimming | At least one ASCII digit. Only digits, `(`, `)`, `-`, `+` and ordinary spaces are allowed. Blank means absent. |
 
 An informed value that is malformed is **rejected** with a field error; it is never dropped silently (`VAL-01`, `VAL-12`).
 
@@ -63,7 +63,12 @@ Profiles follow the ERS 2.3 responsibilities. The profile matrix itself remains 
 | `GET /api/v1/families/:id` | same as above |
 | `POST /api/v1/families` | `COORDINATOR`, `SOCIAL_ASSISTANCE` |
 
-A user holding only `ADMIN` or `BAZAR` receives `403 FORBIDDEN`; an expired or absent session receives `401 AUTH_REQUIRED`. Authorization is enforced on the server for every read and every write (`OP-09`).
+All three GET endpoints apply the same field rules to every returned family, including filtered list items (`RF-ACS-03`, `AC-09`).
+
+- A current `COORDINATOR` or `SOCIAL_ASSISTANCE` profile authorizes the full nine-field response in §5.1, including when combined with another profile.
+- Other authorized readers receive exactly `id`, `number` and `name`. A missing name is `null`. The server omits all contact, location and creation fields. Clients must distinguish withheld fields from explicitly absent values.
+
+A user holding only `ADMIN` or `BAZAR` receives `403 FORBIDDEN`. An expired or absent session receives `401 AUTH_REQUIRED`. The server checks current permissions for every request, including retries (`OP-09`).
 
 ## 5. Family endpoints
 
@@ -103,13 +108,13 @@ These nine keys are the complete response surface; an unknown request field retu
 
 ### 5.2 `GET /api/v1/families`
 
-Query parameters: `number` (exact match, case-insensitive), `search` (case-insensitive substring of `name`), `page` (positive integer, default `1`), `pageSize` (`1..100`, default `20`).
+Query parameters: `number` (exact match, case-insensitive), `search` (case-insensitive literal substring of `name`), `page` (positive integer, default `1`), `pageSize` (`1..100`, default `20`). The search treats `%`, `_` and backslash literally for both items and totals.
 
 Response `200 OK` uses the common page envelope: `items`, `page`, `pageSize`, `totalItems`, `totalPages`. Unknown or malformed query parameters return `400 INVALID_REQUEST`.
 
 ### 5.3 `GET /api/v1/families/number/:number`
 
-Returns the family with that exact number, or `404 RESOURCE_NOT_FOUND`. The number is read from the path, never from a query string that could reach a log.
+Returns the family with that exact number, or `404 RESOURCE_NOT_FOUND`. This endpoint reads the number from the path. The list endpoint also supports the number filter in §5.2.
 
 ### 5.4 `GET /api/v1/families/:id`
 
@@ -140,7 +145,7 @@ Field codes are `INVALID_FORMAT`, `INVALID_LENGTH` and `INVALID_ENUM`.
 
 ### 7.1 `POST /api/v1/persons`
 
-Creates an Assisted Person and, when `familyId` is informed, its Family Link in the same transaction (`RF-CAD-11`: both or neither).
+Creates an Assisted Person and the initial Family Link in one transaction with audit and idempotency confirmation (`RF-CAD-11`, `OP-01`, `OP-02`). Failure leaves no partial registration.
 
 - **Headers:** `Idempotency-Key` (required).
 - **Request body:**
@@ -161,21 +166,46 @@ Creates an Assisted Person and, when `familyId` is informed, its Family Link in 
 | `name` | Required, trimmed, `1..150` (`VAL-01`) |
 | `cpf` | Required, `VAL-02`: 11 digits with leading zeros preserved, usual mask or digits only, normalized before comparison; letters, wrong length, repeated digits and bad check digits are rejected without reusing part of a malformed input. The normalized CPF belongs to exactly one person |
 | `birthDate` | Optional `YYYY-MM-DD`; `null` means "unknown" and is flagged, never replaced by a fictional date (`VAL-03`, `LAC-02`) |
-| `familyId` | Required for minimum registration; must exist and be readable by the actor (`VAL-07`) |
+| `familyId` | Required UUID of an existing family authorized for the actor (`VAL-07`) |
 | `kinship` | Optional; only stored when informed and applicable; never inferred |
-| `linkStartDate` | Required when `familyId` is informed; inclusive start of `[startDate, endDate)` (`VAL-04`) |
+| `linkStartDate` | Inclusive civil date (`YYYY-MM-DD`) from the registration or service context. The client supplies this context without requiring additional personal data. Never substitute the server clock for a missing fact date (`VAL-03`, `VAL-04`). |
 | `sex`, `documentId`, `occupation`, `educationLevel`, `phone` | Optional in the minimum registration (`RF-CAD-02`, `PB-04`) |
 
 No `titular` field exists in this payload: `LAC-02` is pending, so none may be required or assigned (`AC-26`).
 
-- **Response `201 Created`:** the person with its `familyLink` object (`familyId`, `kinship`, `startDate`, `endDate: null`).
-- **Errors:** `422 VALIDATION_FAILED` with fields `name`, `cpf`, `birthDate`, `familyId`, `kinship`, `linkStartDate`; `409 CONFLICT` when the normalized CPF already belongs to another person (`AC-20`), including under concurrent creation; `404 RESOURCE_NOT_FOUND` for an unknown family.
+The `201 Created` response contains `id` (person UUIDv7), `name`, `birthDate`, `birthDateUnknown` and the new `familyLink` from §8. For an omitted or unknown birth date, return `birthDate: null` and `birthDateUnknown: true`. For a known date, return the civil date and `false`. A supplied date must exist, be no later than the link start and never be in the future.
+
+| Failure | Expected response |
+| --- | --- |
+| Missing or malformed operation key, unknown input field | `400 INVALID_REQUEST` |
+| Invalid registration data | `422 VALIDATION_FAILED` with the affected request field and a common field code such as `REQUIRED_FIELD` or `INVALID_FORMAT` |
+| Unknown family | `404 RESOURCE_NOT_FOUND` |
+| Duplicate normalized CPF, including concurrent creation | `409 DUPLICATE_RESOURCE` without identifying the existing person (`AC-20`) |
+| Same operation key with changed normalized content | `409 IDEMPOTENCY_CONFLICT` |
+
+An authorized retry with identical normalized content returns the original `201` response. Never echo CPF in a response, error or log. The CPF audit representation remains pending review.
 
 ### 7.2 `GET /api/v1/persons` and `GET /api/v1/persons/:id`
 
-Query parameters: `search` (case-insensitive substring of `name`), `familyId`, `page`, `pageSize`, returning the common page envelope. CPF is never accepted as a path or query identifier (`ADR-0002`, `RNF-SEG-04`).
+- The list accepts `search` (case-insensitive literal name substring), `familyId`, `page` and `pageSize`. It returns `200` with the page envelope in §5.2. Each item contains `id`, `name` and `familyLinks`, an array of authorized links from §8. Apply record permissions before counting or paging.
+- The detail endpoint returns `200` with one such object. A full registration view also contains `birthDate` and `birthDateUnknown` as in §7.1, plus `sex`, `documentId`, `occupation`, `educationLevel` and `phone` as strings or explicit `null` values. An unknown person returns `404 RESOURCE_NOT_FOUND`.
+- Never use CPF as a path or query identifier (`ADR-0002`, `RNF-SEG-04`). Malformed or unsupported query parameters return `400 INVALID_REQUEST`.
+
+### 7.3 Expected authorization for PB-04
+
+The [access contract](./access-and-session.md) defines the following responsibilities for synthetic development. These endpoints remain unimplemented. The institutional access matrix for real data remains pending under `LAC-08`.
+
+| Scope | Expected access |
+| --- | --- |
+| `SOCIAL_ASSISTANCE` | Create a person with a family link and consult authorized registration records, including full detail. |
+| `POINT_IN_TIME_SERVICE` | Minimum registration within an authorized service. Limit consultation to the identity and family references needed for that service. Omit kinship, link dates and complementary personal fields from reads. |
+| Other profiles | No implicit registration access. Attendance and delivery workflows must authorize their own limited projections. |
+
+Check the session, operation, record and fields on the server, including the target family and every returned link. Missing or expired sessions return `401 AUTH_REQUIRED`. Insufficient permission returns `403 FORBIDDEN` without revealing personal data, counts or partial writes.
 
 ## 8. Family link rules (specified — implementation pending)
+
+Each full link contains `id` (link UUIDv7), `familyId` (family UUIDv7), `kinship` (string or `null`), `startDate` (the supplied `linkStartDate`) and `endDate` (civil date or `null` for an open link). The enclosing person supplies the person identifier. A limited family reference contains only `familyId`.
 
 - A link is a half-open period `[startDate, endDate)`; `endDate`, when present, is strictly greater than `startDate` (`VAL-04`).
 - The same person–family pair may not have overlapping periods. A period may start exactly when the previous one ends.

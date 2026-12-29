@@ -70,9 +70,11 @@ export class PrismaRegistrationRepository implements RegistrationRepositoryPort 
 
   private buildFilter(filter?: FamilyFilter): Prisma.FamilyWhereInput {
     const normalized = normalizeFamilyFilter(filter);
+    // Prisma translates insensitive contains to ILIKE. Escape both wildcards and the escape character.
+    const search = normalized?.search?.replace(/[\\%_]/g, '\\$&');
     return {
       ...(normalized?.number ? { number: normalized.number } : {}),
-      ...(normalized?.search ? { name: { contains: normalized.search, mode: 'insensitive' } } : {}),
+      ...(search ? { name: { contains: search, mode: 'insensitive' } } : {}),
     };
   }
 }

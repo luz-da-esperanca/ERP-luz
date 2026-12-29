@@ -62,9 +62,9 @@ async function loginTo(app: Awaited<ReturnType<typeof createApp>>, actor: { logi
   return { authorization: `Bearer ${response.json<{ sessionToken: string }>().sessionToken}` };
 }
 
-it('assigns stable sequential family numbers, stores absent contact data as NULL and records authorship', async () => {
+async function setupFamilyApi(profile = 'SOCIAL_ASSISTANCE') {
   const database = createDatabase(connectionString);
-  const actor = await provisionRegistrar(database);
+  const actor = await provisionRegistrar(database, profile);
   const app = createApp({ checkDatabase: database.check, persistence: createPrismaPersistence(database.client) });
   onTestFinished(async () => {
     await app.close();
@@ -72,6 +72,11 @@ it('assigns stable sequential family numbers, stores absent contact data as NULL
     await database.close();
   });
 
+  return { database, actor, app };
+}
+
+it('assigns stable sequential family numbers, stores absent contact data as NULL and records authorship', async () => {
+  const { database, actor, app } = await setupFamilyApi();
   const headers = await loginTo(app, actor);
   const created = await app.inject({
     method: 'POST',
@@ -154,15 +159,7 @@ it('keeps the family number unique and immutable at the database level', async (
 });
 
 it('replays an identical request and rejects a divergent payload for the same key without duplicating families', async () => {
-  const database = createDatabase(connectionString);
-  const actor = await provisionRegistrar(database);
-  const app = createApp({ checkDatabase: database.check, persistence: createPrismaPersistence(database.client) });
-  onTestFinished(async () => {
-    await app.close();
-    await cleanup(database, [actor.id]);
-    await database.close();
-  });
-
+  const { database, actor, app } = await setupFamilyApi();
   const headers = await loginTo(app, actor);
   const operationId = randomUUID();
   const payload = { name: 'Família Repetida' };
@@ -273,4 +270,74 @@ it('authorizes family reads and writes on the server regardless of the requested
   })).statusCode).toBe(403);
 
   expect(await database.client.family.count()).toBe(0);
+});
+
+it.each(['PERIODIC_ACTIVITY', 'POINT_IN_TIME_SERVICE', 'STOCK_DISTRIBUTION'])(
+  'returns only family identity on all three reads for %s',
+  async (profile) => {
+    const { database, actor, app } = await setupFamilyApi(profile);
+
+    const { id, number, name } = await database.client.family.create({
+      data: {
+        id: randomUUID(), name: 'Família Exemplo', createdAt: new Date(),
+        address: 'Rua Exemplo, 123', neighborhood: 'Centro', postalCode: '69000-000',
+        locationType: 'URBAN', phone: '99999-1234',
+      },
+    });
+    const headers = await loginTo(app, actor);
+    const identity = { id, number, name };
+    const list = await app.inject({ method: 'GET', url: '/api/v1/families?search=Exemplo', headers });
+    expect(list.statusCode).toBe(200);
+    expect(list.json<{ items: unknown[] }>().items).toEqual([identity]);
+
+    for (const path of [id, `number/${number}`]) {
+      const detail = await app.inject({ method: 'GET', url: `/api/v1/families/${path}`, headers });
+      expect(detail.statusCode).toBe(200);
+      expect(detail.json()).toEqual(identity);
+    }
+  },
+);
+
+it('matches literal PostgreSQL pattern characters in family names and totals', async () => {
+  const database = createDatabase(connectionString);
+  onTestFinished(async () => {
+    await cleanup(database, []);
+    await database.close();
+  });
+  const names = ['Grupo 10%', 'Grupo A_B', 'Grupo A\\B', 'Grupo AXB'];
+  await database.client.family.createMany({
+    data: names.map((name) => ({ id: randomUUID(), name, createdAt: new Date() })),
+  });
+  const persistence = createPrismaPersistence(database.client);
+  const service = new RegistrationService({
+    repository: persistence.registrationRepository,
+    transactions: persistence.registrationTransactions,
+  });
+
+  for (const [search, expected] of [['%', 'Grupo 10%'], ['a_b', 'Grupo A_B'], ['\\', 'Grupo A\\B']] as const) {
+    const page = await service.listFamilies({ search });
+    expect(page.items.map((family) => family.name)).toEqual([expected]);
+    expect(page.totalItems).toBe(1);
+  }
+});
+
+it('confirms concurrent HTTP retries with the same key exactly once', async () => {
+  const { database, actor, app } = await setupFamilyApi();
+  const operationId = randomUUID();
+  const headers = { ...await loginTo(app, actor), 'idempotency-key': operationId };
+  const responses = await Promise.all(['Família Teste', '  Família Teste  '].map((name) =>
+    app.inject({ method: 'POST', url: '/api/v1/families', headers, payload: { name } })));
+
+  const family = await database.client.family.findFirstOrThrow();
+  expect(await database.client.family.count()).toBe(1);
+  for (const response of responses) {
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toEqual({ ...family, createdAt: family.createdAt.toISOString() });
+  }
+  expect(await database.client.auditEntryRecord.count({
+    where: { actorId: actor.id, entityType: 'FAMILY', operationId },
+  })).toBe(1);
+  expect(await database.client.operationConfirmation.count({
+    where: { actorId: actor.id, operationType: 'CREATE_FAMILY', operationId },
+  })).toBe(1);
 });

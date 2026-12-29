@@ -1,8 +1,7 @@
 import { validationFailedError, type FieldValidationError } from '../../shared/errors.ts';
 
-export type FamilyLocationType = 'URBAN' | 'RURAL';
-
-const FAMILY_LOCATION_TYPES: readonly FamilyLocationType[] = ['URBAN', 'RURAL'];
+const FAMILY_LOCATION_TYPES = ['URBAN', 'RURAL'] as const;
+export type FamilyLocationType = typeof FAMILY_LOCATION_TYPES[number];
 
 const NAME_MAX_LENGTH = 150;
 const ADDRESS_MAX_LENGTH = 200;
@@ -10,7 +9,7 @@ const NEIGHBORHOOD_MAX_LENGTH = 100;
 const POSTAL_CODE_LENGTH = 8;
 const PHONE_MIN_LENGTH = 8;
 const PHONE_MAX_LENGTH = 20;
-const PHONE_ALLOWED_CHARACTERS = /^[0-9()\-\s+]+$/;
+const PHONE_ALLOWED_CHARACTERS = /^[0-9()+ -]+$/;
 const POSTAL_CODE_PATTERN = /^\d{5}-?\d{3}$/;
 
 export interface FamilyFields {
@@ -104,11 +103,11 @@ function readLocationType(value: unknown, errors: FieldValidationError[]): Famil
 function readPhone(value: unknown, errors: FieldValidationError[]): string | null {
   const text = readOptionalText(value, 'phone', PHONE_MAX_LENGTH, errors);
   if (text === null) return null;
-  if (!PHONE_ALLOWED_CHARACTERS.test(text) || text.length < PHONE_MIN_LENGTH) {
+  if (!PHONE_ALLOWED_CHARACTERS.test(text) || !/\d/.test(text) || text.length < PHONE_MIN_LENGTH) {
     errors.push({
       field: 'phone',
       code: 'INVALID_FORMAT',
-      message: 'Informe um telefone com dígitos, parênteses, hífen ou espaço, entre 8 e 20 caracteres.',
+      message: 'Informe um telefone de 8 a 20 caracteres com pelo menos um dígito. Use apenas dígitos, parênteses, hífen, sinal de mais ou espaço.',
     });
     return null;
   }
