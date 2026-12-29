@@ -1,11 +1,39 @@
+import { duplicateResourceError } from '../../shared/errors.ts';
+import type { NewPerson } from '../domain/person.ts';
 import { DEFAULT_PAGINATION, type Pagination } from '../../shared/pagination.ts';
-import type { FamilyFilter, NewFamily, RegistrationRepositoryPort } from '../application/registration-service.ts';
+import type { FamilyFilter, NewFamily, PersonFilter, RegistrationRepositoryPort } from '../application/registration-service.ts';
 import { normalizeFamilyFilter } from '../application/registration-service.ts';
 import type { FamilyRecord } from '../domain/family-types.ts';
 
 export class InMemoryRegistrationRepository implements RegistrationRepositoryPort {
   private families = new Map<string, FamilyRecord>();
   private numberSequence = 0n;
+
+  private persons = new Map<string, NewPerson>();
+
+  async findPerson(id: string) {
+    const person = this.persons.get(id);
+    if (!person) return null;
+    const { name, birthDate, sex, documentId, occupation, educationLevel, phone, familyLink } = person;
+    return { id, name, birthDate, sex, documentId, occupation, educationLevel, phone, familyLinks: [familyLink] };
+  }
+
+  async listPersons(filter: PersonFilter, { page, pageSize }: Pagination) {
+    const search = filter.search?.toLowerCase();
+    const people = [...this.persons.values()].filter(({ name, familyLink }) =>
+      (!filter.familyId || familyLink.familyId === filter.familyId) && (!search || name.toLowerCase().includes(search)));
+    people.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    const items = people.slice((page - 1) * pageSize, page * pageSize)
+      .map(({ id, name, familyLink }) => ({ id, name, familyLinks: [familyLink] }));
+    return { items, total: people.length };
+  }
+
+  async createPerson(person: NewPerson): Promise<void> {
+    if ([...this.persons.values()].some((existing) => existing.cpf === person.cpf)) {
+      throw duplicateResourceError('Já existe um registro com estes dados únicos.');
+    }
+    this.persons.set(person.id, structuredClone(person));
+  }
 
   async createFamily(record: NewFamily): Promise<FamilyRecord> {
     this.numberSequence += 1n;
@@ -49,9 +77,11 @@ export class InMemoryRegistrationRepository implements RegistrationRepositoryPor
   }
 
   checkpoint(): () => void {
+    const persons = structuredClone(this.persons);
     const families = structuredClone(this.families);
     return () => {
       this.families = families;
+      this.persons = persons;
     };
   }
 }

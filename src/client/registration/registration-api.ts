@@ -1,0 +1,107 @@
+export class RegistrationError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid registration response.');
+  return Object.fromEntries(Object.entries(value));
+}
+
+function text(value: unknown) {
+  if (typeof value !== 'string') throw new Error('Invalid registration field.');
+  return value;
+}
+
+function nullable(value: unknown) {
+  return value === null ? null : text(value);
+}
+
+function readFamily(value: unknown) {
+  const row = record(value);
+  return {
+    id: text(row.id), number: text(row.number), name: nullable(row.name), address: nullable(row.address),
+    neighborhood: nullable(row.neighborhood), postalCode: nullable(row.postalCode), phone: nullable(row.phone),
+    locationType: nullable(row.locationType),
+  };
+}
+
+export type Family = ReturnType<typeof readFamily>;
+
+function readMember(value: unknown, familyId: string) {
+  const row = record(value);
+  if (!Array.isArray(row.familyLinks)) throw new Error('Missing family links.');
+  const links = row.familyLinks.map(record).filter((link) => link.familyId === familyId);
+  if (!links.length) throw new Error('Missing family reference.');
+  return {
+    id: text(row.id), name: text(row.name),
+    links: links.map((link) => ({
+      id: text(link.id), start: text(link.startDate), end: nullable(link.endDate), kinship: nullable(link.kinship),
+    })),
+  };
+}
+
+export interface Page<T> {
+  items: T[];
+  page: number;
+  totalPages: number;
+}
+
+export type Member = ReturnType<typeof readMember>;
+
+function readPage<T>(body: Record<string, unknown>, parse: (item: unknown) => T): Page<T> {
+  if (!Array.isArray(body.items) || typeof body.page !== 'number' || typeof body.totalPages !== 'number') {
+    throw new Error('Invalid registration page.');
+  }
+  return { items: body.items.map(parse), page: body.page, totalPages: body.totalPages };
+}
+
+function failureMessage(body: Record<string, unknown>) {
+  if (body.code === 'DUPLICATE_RESOURCE') return 'CPF já cadastrado.';
+  if (body.code === 'VALIDATION_FAILED' && Array.isArray(body.errors)) {
+    const messages = body.errors.map((issue) => text(record(issue).message));
+    if (messages.length) return messages.join(' ');
+  }
+  return 'Não foi possível concluir a operação. Confira os dados e tente novamente.';
+}
+
+async function request(path: string, options: RequestInit = {}) {
+  const response = await fetch('/api/v1/' + path, { credentials: 'same-origin', cache: 'no-store', ...options });
+  if (response.status === 401 || response.status === 403) throw new RegistrationError(response.status, 'Acesso não permitido');
+  const body = record(await response.json());
+  if (!response.ok) throw new RegistrationError(response.status, failureMessage(body));
+  return body;
+}
+
+export async function searchFamilies(term: string, page: number) {
+  const field = /^FAM-\d+$/i.test(term) ? 'number' : 'search';
+  const query = new URLSearchParams({ [field]: term, page: String(page) });
+  return readPage(await request('families?' + query), readFamily);
+}
+
+export async function listMembers(familyId: string, page: number) {
+  const query = new URLSearchParams({ familyId, page: String(page) });
+  return readPage(await request('persons?' + query), (item) => readMember(item, familyId));
+}
+
+export async function saveRegistration(resource: 'families' | 'persons', body: string, key: string, csrf: string | null) {
+  if (!csrf) throw new RegistrationError(401, 'Sessão expirada.');
+  const saved = await request(resource, {
+    method: 'POST', body,
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key, 'X-CSRF-Token': csrf },
+  });
+  if (resource === 'families') return { kind: 'family', family: readFamily(saved) } as const;
+  return { kind: 'person', birthDate: nullable(saved.birthDate), name: text(saved.name) } as const;
+}
+
+export async function getPerson(id: string) {
+  const row = await request('persons/' + encodeURIComponent(id));
+  return {
+    id: text(row.id), birthDate: nullable(row.birthDate), phone: nullable(row.phone),
+    occupation: nullable(row.occupation), educationLevel: nullable(row.educationLevel),
+    documentId: nullable(row.documentId), sex: nullable(row.sex),
+  };
+}

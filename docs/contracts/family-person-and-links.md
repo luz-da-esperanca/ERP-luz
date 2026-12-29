@@ -1,7 +1,7 @@
 # Family, Person and Family Link Contract (`TF-01-02` / `PB-03` / `PB-04`)
 
 - **Status:** Implementation candidate — review pending
-- **Version:** 0.1.0
+- **Version:** 0.2.0
 - **Owner:** Gabriel (dev) (`@gaboliveira-alt`)
 - **Reviewer:** Fabricio (`@Fabricio-Fontenele`)
 - **Source:** `TF-01-02`, `PB-03`, `PB-04`, `RF-CAD-01`, `RF-CAD-02`, `RF-CAD-03`, `RF-CAD-08`, `RF-CAD-11`, `VAL-01` to `VAL-04`, `VAL-07`, `OP-01` to `OP-04`, `LAC-02`
@@ -11,17 +11,17 @@
 
 Define the server contract for the registration module: creating and consulting a Family (`RF-CAD-01`), creating an Assisted Person with a valid unique personal CPF (`RF-CAD-02`, `VAL-02`), and recording the Family Link that binds the two (`RF-CAD-03`).
 
-The contract is what `TF-01-03` consumes. It fixes request and response shapes, validation errors, authorization rules and transaction guarantees so the interface can be built against it before every endpoint exists.
+The protected React registration screen at `/registration` consumes these operations for the `TF-01-03` flow.
 
 ## 2. Implementation status
 
 | Part | Requirement | Status |
 | --- | --- | --- |
-| Family create and consultation | `RF-CAD-01`, `RF-CAD-08` (`PB-03`) | Implemented in this change |
-| Person create with valid unique CPF | `RF-CAD-02`, `RF-CAD-08` (`PB-04`) | Specified below; implementation in the next slice |
-| Family link, atomic minimum registration | `RF-CAD-03`, `RF-CAD-11` (`PB-04`) | Specified below; implementation in the next slice |
+| Family create and consultation | `RF-CAD-01`, `RF-CAD-08` (`PB-03`) | Implemented in PB-03 |
+| Person create with valid unique CPF | `RF-CAD-02`, `RF-CAD-08` (`PB-04`) | Implemented for standalone social assistance registration |
+| Family link, atomic minimum registration | `RF-CAD-03`, `RF-CAD-11` (`PB-04`) | Implemented for standalone social assistance registration |
 
-Sections 3 to 6 describe the implemented Family endpoints. Sections 7 and 8 describe the Person and Family Link endpoints that this issue commits to deliver; their acceptance is not claimed until the corresponding slices land.
+The [registration integration test](../../test/modules/registration/registration-ui.integration.test.ts) exercises React in jsdom through an HTTP listener and a disposable PostgreSQL database. It reopens registration, searches by family number and reads the stored family, person, unknown birth date and initial link.
 
 ## 3. Domain rules and the pending `LAC-02` state
 
@@ -141,7 +141,7 @@ Field codes are `INVALID_FORMAT`, `INVALID_LENGTH` and `INVALID_ENUM`.
 - The audit entry is `entityType: "FAMILY"`, `action: "CREATE"`, `before: null`, `after` equal to the response body, with the authenticated `actorId` and `operationId`.
 - The family number allocation follows PostgreSQL sequence semantics: rolled-back attempts leave gaps, and gaps never expose a reused number.
 
-## 7. Person endpoints (specified — implementation pending)
+## 7. Person endpoints
 
 ### 7.1 `POST /api/v1/persons`
 
@@ -183,7 +183,9 @@ The `201 Created` response contains `id` (person UUIDv7), `name`, `birthDate`, `
 | Duplicate normalized CPF, including concurrent creation | `409 DUPLICATE_RESOURCE` without identifying the existing person (`AC-20`) |
 | Same operation key with changed normalized content | `409 IDEMPOTENCY_CONFLICT` |
 
-An authorized retry with identical normalized content returns the original `201` response. Never echo CPF in a response, error or log. The CPF audit representation remains pending review.
+An authorized retry with identical normalized content returns the original `201` response. Never echo CPF in a response, error or log. The server binds the normalized CPF to the operation using the shared salted secret verifier. The ordinary payload digest excludes the CPF. Both audit entries share the actor, operation ID and civil link start date. The person snapshot contains only the person ID, name, birth date and unknown flag. The link snapshot includes both identifiers, the link ID, period and kinship. The idempotency confirmation stores the public creation response.
+
+The registration client supplies the effective date explicitly. The server rejects invalid or future start dates using the São Paulo business date. Optional text values are trimmed and blank values become `null`. The phone format follows §3.2.
 
 ### 7.2 `GET /api/v1/persons` and `GET /api/v1/persons/:id`
 
@@ -191,19 +193,21 @@ An authorized retry with identical normalized content returns the original `201`
 - The detail endpoint returns `200` with one such object. A full registration view also contains `birthDate` and `birthDateUnknown` as in §7.1, plus `sex`, `documentId`, `occupation`, `educationLevel` and `phone` as strings or explicit `null` values. An unknown person returns `404 RESOURCE_NOT_FOUND`.
 - Never use CPF as a path or query identifier (`ADR-0002`, `RNF-SEG-04`). Malformed or unsupported query parameters return `400 INVALID_REQUEST`.
 
-### 7.3 Expected authorization for PB-04
+### 7.3 Authorization for PB-04
 
-The [access contract](./access-and-session.md) defines the following responsibilities for synthetic development. These endpoints remain unimplemented. The institutional access matrix for real data remains pending under `LAC-08`.
+The [access contract](./access-and-session.md) defines the following responsibilities for synthetic development. The standalone person endpoints and screen require `SOCIAL_ASSISTANCE`. The institutional access matrix for real data remains pending under `LAC-08`.
 
 | Scope | Expected access |
 | --- | --- |
 | `SOCIAL_ASSISTANCE` | Create a person with a family link and consult authorized registration records, including full detail. |
-| `POINT_IN_TIME_SERVICE` | Minimum registration within an authorized service. Limit consultation to the identity and family references needed for that service. Omit kinship, link dates and complementary personal fields from reads. |
+| `POINT_IN_TIME_SERVICE` | Minimum registration requires an authorized service context. The standalone endpoints deny this profile alone. A service-specific workflow must verify the context before granting limited access. |
 | Other profiles | No implicit registration access. Attendance and delivery workflows must authorize their own limited projections. |
 
 Check the session, operation, record and fields on the server, including the target family and every returned link. Missing or expired sessions return `401 AUTH_REQUIRED`. Insufficient permission returns `403 FORBIDDEN` without revealing personal data, counts or partial writes.
 
-## 8. Family link rules (specified — implementation pending)
+## 8. Family link rules
+
+Migration `20261229140000_register_persons_and_family_links` adds `persons` and `family_links`. The PostgreSQL installation must provide `btree_gist`, and the migration role must be able to enable it unless it is already enabled. The extension supplies UUID equality for a GiST exclusion constraint that enforces non-overlap even for concurrent writes. The application role requires no extension management permissions. Existing family rows are unchanged.
 
 Each full link contains `id` (link UUIDv7), `familyId` (family UUIDv7), `kinship` (string or `null`), `startDate` (the supplied `linkStartDate`) and `endDate` (civil date or `null` for an open link). The enclosing person supplies the person identifier. A limited family reference contains only `familyId`.
 

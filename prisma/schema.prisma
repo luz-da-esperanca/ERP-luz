@@ -222,6 +222,7 @@ model StockOrigin {
 }
 
 model Family {
+  familyLinks  FamilyLink[]
   id           String               @id @db.Uuid
   number       String               @unique @default(dbgenerated("next_family_number()")) @db.VarChar(23)
   name         String?              @db.VarChar(150)
@@ -239,4 +240,34 @@ model Family {
 enum FamilyLocationType {
   URBAN
   RURAL
+}
+
+model Person {
+  id             String       @id @db.Uuid
+  name           String       @db.VarChar(150)
+  cpf            String       @unique @db.VarChar(11)
+  birthDate      DateTime?    @map("birth_date") @db.Date
+  sex            String?
+  documentId     String?      @map("document_id")
+  occupation     String?
+  educationLevel String?      @map("education_level")
+  phone          String?      @db.VarChar(20)
+  createdAt      DateTime     @map("created_at") @db.Timestamptz(3)
+  familyLinks    FamilyLink[]
+
+  @@map("persons")
+}
+
+model FamilyLink {
+  id        String    @id @db.Uuid
+  personId  String    @map("person_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  kinship   String?
+  startDate DateTime  @map("start_date") @db.Date
+  endDate   DateTime? @map("end_date") @db.Date
+  person    Person    @relation(fields: [personId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  family    Family    @relation(fields: [familyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([familyId, personId], map: "family_links_family_person_idx")
+  @@map("family_links")
 }

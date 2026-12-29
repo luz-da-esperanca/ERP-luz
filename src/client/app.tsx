@@ -1,3 +1,4 @@
+import { RegistrationPage } from './registration/registration-page.tsx';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   clearAuthSession,
@@ -173,15 +174,17 @@ function LogoutPage({ status, onRetry }: { readonly status: 'pending' | 'failed'
 }
 
 interface HubPageProps {
+  readonly onRegister: (() => void) | undefined;
   readonly displayName: string;
   readonly onSignOut: () => void;
 }
 
-function HubPage({ displayName, onSignOut }: HubPageProps) {
+function HubPage({ displayName, onSignOut, onRegister }: HubPageProps) {
   return (
     <main>
       <h1>Área inicial</h1>
       <p>{displayName}</p>
+      {onRegister && <button type="button" onClick={onRegister}>Cadastro de famílias</button>}
       <button type="button" onClick={onSignOut}>Sair</button>
     </main>
   );
@@ -272,13 +275,19 @@ export function App({ authService, hubRoute = DEFAULT_HUB_ROUTE, stockApi, rende
   if (route !== null) {
     return (
       <ProtectedRoute
-        requiredProfile={route.name === 'hub' ? hubRoute.requiredProfile : undefined}
+        requiredProfile={route.name === 'registration' ? 'SOCIAL_ASSISTANCE'
+          : route.name === 'hub' ? hubRoute.requiredProfile : undefined}
         authState={authState}
         onNavigate={navigate}
       >
         {route.name === 'hub'
-          ? <HubPage displayName={displayName} onSignOut={signOut} />
-          : renderStockRouteOrDefault(route.name)}
+          ? <HubPage displayName={displayName} onSignOut={signOut}
+              onRegister={operatorProfiles.includes('SOCIAL_ASSISTANCE') ? () => navigate('/registration') : undefined} />
+          : route.name === 'registration'
+            ? <RegistrationPage csrfToken={authService?.getCsrfToken() ?? null}
+                onExit={() => navigate(hubRoute.destination)} onExpired={handleSessionExpired}
+                onDenied={() => navigate('/access-denied')} />
+            : renderStockRouteOrDefault(route.name)}
       </ProtectedRoute>
     );
   }

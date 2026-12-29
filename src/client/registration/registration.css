@@ -1,0 +1,83 @@
+.registration {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.registration header,
+.registration-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.registration header {
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.registration :is(h1, h2, h3) {
+  margin: 0;
+  color: #293c29;
+  font-family: Georgia, serif;
+}
+
+.registration h1 { font-size: clamp(1.5rem, 4vw, 2rem); }
+.registration h3 { margin-top: 1.25rem; }
+.registration fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+
+.registration section {
+  background: white;
+  border: 1px solid #e6e2d9;
+  border-radius: .9rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  margin-bottom: 1rem;
+  box-shadow: 0 4px 16px #5c4b320a;
+}
+
+.registration label {
+  display: grid;
+  gap: .35rem;
+  font-weight: 600;
+  font-size: .94rem;
+}
+
+.registration form,
+.registration-fields,
+.registration-actions { margin-top: 1rem; }
+
+.registration-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+
+.registration :is(input, select, button) {
+  min-height: 2.85rem;
+  padding: .55rem .85rem;
+  border-radius: .45rem;
+  background: white;
+  color: #253425;
+  border: 1px solid #aaa;
+  font: 1rem Arial, sans-serif;
+}
+
+.registration :is(input, select) { width: 100%; min-width: 0; }
+.registration details { grid-column: 1 / -1; }
+.registration summary { cursor: pointer; color: #3b622d; font-weight: bold; }
+.registration button { cursor: pointer; color: #375f26; border-color: #a4bc98; font-weight: 600; }
+.registration button:hover { background: #f2f7ef; }
+.registration button[type="submit"] { background: #426d2b; color: #fff; border-color: #426d2b; }
+.registration button[type="submit"]:hover { background: #305620; }
+.registration :disabled { cursor: default; }
+.registration button:disabled { opacity: .6; }
+.registration article { border-top: 1px solid #e6e2d9; padding: 1rem 0; }
+.registration article p { margin: .25rem 0 .6rem; }
+.registration-result { display: block; width: 100%; text-align: left; margin-top: .75rem; }
+.registration-number { font-weight: bold; color: #426d2b; letter-spacing: .05em; }
+.registration [role] { padding: .9rem 1rem; border-radius: .5rem; }
+.registration [role="alert"] { background: #fdf0ed; color: #7d1f14; }
+.registration [role="status"] { background: #e8f1e1; color: #29461d; }

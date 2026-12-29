@@ -1,6 +1,6 @@
 export type StockRouteName = 'stock-catalog' | 'stock-origins';
 
-export type ProtectedRouteName = 'hub' | StockRouteName;
+export type ProtectedRouteName = 'hub' | 'registration' | StockRouteName;
 
 export interface AppRouteMatch {
   readonly name: ProtectedRouteName;
@@ -18,6 +18,7 @@ const STOCK_ROUTES: Readonly<Record<string, StockRouteName>> = {
  */
 export function matchRoute(pathname: string, hubDestination: string): AppRouteMatch | null {
   if (pathname === hubDestination) return { name: 'hub' };
+  if (pathname === '/registration') return { name: 'registration' };
   const stock = STOCK_ROUTES[pathname];
   if (stock === undefined) return null;
   return { name: stock };

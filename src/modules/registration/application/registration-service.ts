@@ -1,3 +1,4 @@
+import type { NewPerson, FamilyLink, PersonFields } from '../domain/person.ts';
 import type { MutationContext, TransactionRunner } from '../../shared/transactions.ts';
 import type { Page, Pagination } from '../../shared/pagination.ts';
 import { buildPage, DEFAULT_PAGINATION } from '../../shared/pagination.ts';
@@ -9,6 +10,19 @@ import {
   type FamilyView,
 } from '../domain/family-types.ts';
 
+export interface PersonSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly familyLinks: readonly FamilyLink[];
+}
+
+export interface PersonDetail extends PersonSummary, PersonFields {}
+
+export interface PersonFilter {
+  readonly search?: string;
+  readonly familyId?: string;
+}
+
 export type NewFamily = Omit<FamilyRecord, 'number'>;
 
 export interface FamilyFilter {
@@ -17,6 +31,9 @@ export interface FamilyFilter {
 }
 
 export interface RegistrationRepositoryPort {
+  findPerson(id: string): Promise<PersonDetail | null>;
+  listPersons(filter: PersonFilter, pagination: Pagination): Promise<{ items: PersonSummary[]; total: number }>;
+  createPerson(person: NewPerson): Promise<void>;
   createFamily(record: NewFamily): Promise<FamilyRecord>;
   findFamilyById(id: string): Promise<FamilyRecord | null>;
   findFamilyByNumber(number: string): Promise<FamilyRecord | null>;
