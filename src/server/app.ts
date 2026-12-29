@@ -9,6 +9,8 @@ import type { SeedUserInput } from '../modules/access/infrastructure/in-memory-a
 import { ProjectsService } from '../modules/activities/application/projects-service.ts';
 import { registerProjectsRoutes } from '../modules/activities/http/projects-routes.ts';
 import { RegistrationService } from '../modules/registration/application/registration-service.ts';
+import { PersonService } from '../modules/registration/application/person-service.ts';
+import { registerPersonRoutes } from '../modules/registration/http/person-routes.ts';
 import { registerFamilyRoutes } from '../modules/registration/http/family-routes.ts';
 import type { InMemoryAuditTrail } from '../modules/shared/infrastructure/in-memory-audit-and-idempotency.ts';
 import { createInMemoryPersistence, type Persistence } from './persistence.ts';
@@ -90,15 +92,16 @@ export function createApp(options: AppOptions) {
   const stockOriginsService = new StockOriginsService({
     repository: persistence.stockOriginsRepository, transactions: persistence.stockOriginTransactions, clock,
   });
-  const registrationService = new RegistrationService({
+  const registration = {
     repository: persistence.registrationRepository, transactions: persistence.registrationTransactions, clock,
-  });
+  };
 
   const authGuard = createAuthGuard(accessService);
   registerCsrfProtection(app, accessService, options.secureCookies ?? false);
   registerAccessRoutes(app, accessService, authGuard, options.secureCookies ?? false);
   registerProjectsRoutes(app, projectsService, authGuard);
-  registerFamilyRoutes(app, registrationService, authGuard);
+  registerFamilyRoutes(app, new RegistrationService(registration), authGuard);
+  registerPersonRoutes(app, new PersonService(registration), authGuard);
   registerStockCatalogRoutes(app, new StockCatalogService({ repository: persistence.stockCatalogRepository,
     transactions: persistence.stockCatalogTransactions, clock }), authGuard);
   registerStockOriginsRoutes(app, stockOriginsService, authGuard);

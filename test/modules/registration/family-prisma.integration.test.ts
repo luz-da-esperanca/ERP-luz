@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, onTestFinished } from 'vitest';
-import { hashPassword } from '../../../src/modules/access/infrastructure/password-hasher.ts';
+import { loginTo, provisionRegistrar } from './registration-fixtures.ts';
 import { RegistrationService } from '../../../src/modules/registration/application/registration-service.ts';
 import { createApp } from '../../../src/server/app.ts';
 import { createDatabase } from '../../../src/server/database.ts';
@@ -20,46 +20,15 @@ beforeAll(async () => {
 }, 30_000);
 afterAll(async () => { await closeIsolatedDatabase?.(); });
 
-const PASSWORD = 'SyntheticFamilyPassword!123';
 type TestDatabase = ReturnType<typeof createDatabase>;
-
-async function provisionRegistrar(database: TestDatabase, profile = 'SOCIAL_ASSISTANCE'): Promise<{ id: string; login: string }> {
-  const id = randomUUID();
-  const login = `family-${randomUUID()}`;
-  const now = new Date();
-  await database.client.user.create({
-    data: {
-      id,
-      login,
-      displayName: 'Synthetic Family Registrar',
-      passwordHash: hashPassword(PASSWORD),
-      status: 'ACTIVE',
-      version: 1,
-      createdAt: now,
-      updatedAt: now,
-      profiles: { create: { profile, assignedAt: now } },
-    },
-  });
-  return { id, login };
-}
 
 async function cleanup(database: TestDatabase, actorIds: readonly string[]): Promise<void> {
   const ids = [...actorIds];
-  await database.client.$executeRawUnsafe('TRUNCATE families RESTART IDENTITY');
+  await database.client.$executeRaw`TRUNCATE family_links, families RESTART IDENTITY`;
   await database.client.auditEntryRecord.deleteMany({ where: { actorId: { in: ids } } });
   await database.client.operationConfirmation.deleteMany({ where: { actorId: { in: ids } } });
   await database.client.loginAttemptState.deleteMany({ where: { login: { startsWith: 'family-' } } });
   await database.client.user.deleteMany({ where: { id: { in: ids } } });
-}
-
-async function loginTo(app: Awaited<ReturnType<typeof createApp>>, actor: { login: string }) {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/login',
-    payload: { loginIdentifier: actor.login, password: PASSWORD },
-  });
-  expect(response.statusCode).toBe(200);
-  return { authorization: `Bearer ${response.json<{ sessionToken: string }>().sessionToken}` };
 }
 
 async function setupFamilyApi(profile = 'SOCIAL_ASSISTANCE') {
@@ -125,7 +94,7 @@ it('assigns stable sequential family numbers, stores absent contact data as NULL
 it('keeps the family number unique and immutable at the database level', async () => {
   const database = createDatabase(connectionString);
   onTestFinished(async () => {
-    await database.client.$executeRawUnsafe('TRUNCATE families RESTART IDENTITY');
+    await database.client.$executeRaw`TRUNCATE family_links, families RESTART IDENTITY`;
     await database.close();
   });
 
