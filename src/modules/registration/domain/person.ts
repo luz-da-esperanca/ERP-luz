@@ -1,3 +1,4 @@
+import { REGISTRATION_TEXT_LIMIT } from './registration-limits.ts';
 import { validationFailedError, type FieldValidationError } from '../../shared/errors.ts';
 import { isUuidV4OrV7, isValidIsoCalendarDate } from '../../shared/identifiers-and-time.ts';
 import { readOptionalText, readPhone } from './registration-fields.ts';
@@ -51,7 +52,7 @@ function isBlank(value: unknown): boolean {
 
 export function validatePerson(input: Record<string, unknown>, today: string) {
   const errors: FieldValidationError[] = [];
-  const name = readOptionalText(input.name, 'name', 150, errors);
+  const name = readOptionalText(input.name, 'name', REGISTRATION_TEXT_LIMIT, errors);
   if (isBlank(input.name)) errors.push({ field: 'name', code: 'REQUIRED_FIELD', message: 'Informe o nome.' });
   const cpf = normalizeCpf(input.cpf);
   if (!cpf) errors.push({
@@ -73,12 +74,12 @@ export function validatePerson(input: Record<string, unknown>, today: string) {
     errors.push({ field: 'birthDate', code: 'INVALID_FORMAT', message: 'Confira o nascimento e a data de início do vínculo.' });
   }
 
-  const kinship = readOptionalText(input.kinship, 'kinship', null, errors);
+  const kinship = readOptionalText(input.kinship, 'kinship', REGISTRATION_TEXT_LIMIT, errors);
   const optional = {
-    sex: readOptionalText(input.sex, 'sex', null, errors),
-    documentId: readOptionalText(input.documentId, 'documentId', null, errors),
-    occupation: readOptionalText(input.occupation, 'occupation', null, errors),
-    educationLevel: readOptionalText(input.educationLevel, 'educationLevel', null, errors),
+    sex: readOptionalText(input.sex, 'sex', REGISTRATION_TEXT_LIMIT, errors),
+    documentId: readOptionalText(input.documentId, 'documentId', REGISTRATION_TEXT_LIMIT, errors),
+    occupation: readOptionalText(input.occupation, 'occupation', REGISTRATION_TEXT_LIMIT, errors),
+    educationLevel: readOptionalText(input.educationLevel, 'educationLevel', REGISTRATION_TEXT_LIMIT, errors),
     phone: readPhone(input.phone, errors),
   };
   if (errors.length || !cpf || !familyId || !name || !startDate) throw validationFailedError(errors);

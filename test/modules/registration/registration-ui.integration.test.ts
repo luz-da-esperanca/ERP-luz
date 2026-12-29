@@ -28,12 +28,18 @@ it('registers a family and person through the protected UI and recovers the link
   // Node fetch needs an absolute URL and does not manage a browser cookie jar.
   const send = globalThis.fetch;
   let cookie = '';
+  let dropFamilyResponse = true;
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
     const headers = new Headers(init.headers);
     headers.set('origin', origin);
     if (cookie) headers.set('cookie', cookie);
     const response = await send(new URL(path, origin), { ...init, headers });
     cookie = response.headers.get('set-cookie')?.split(';')[0] ?? cookie;
+    if (dropFamilyResponse && path === '/api/v1/families' && response.status === 201) {
+      dropFamilyResponse = false;
+      await response.text();
+      throw new Error('Lost response after commit');
+    }
     return response;
   });
   const authService = createHttpAuthService();
@@ -49,6 +55,11 @@ it('registers a family and person through the protected UI and recovers the link
   change('Nome da família', 'Família Exemplo');
   change('Endereço', 'Rua Exemplo, 10');
   await click('Salvar família');
+  await screen.findByRole('alert');
+  change('Nome da família', 'Família Exemplo ');
+  await click('Salvar família');
+  await screen.findByText('Família cadastrada.');
+  expect(await db.client.family.count()).toBe(1);
   await screen.findByText('FAM-000001');
   change('Nome completo', 'Ana Teste');
   change('Início do vínculo', '2025-10-01');

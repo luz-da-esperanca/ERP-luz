@@ -1,4 +1,4 @@
-import { RegistrationPage } from './registration/registration-page.tsx';
+import { RegistrationPage } from './features/registration/registration-page.tsx';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   clearAuthSession,
@@ -31,7 +31,12 @@ export interface AppProps {
   readonly renderStockRoute?: (name: StockRouteName) => ReactNode;
 }
 
-function useAuthState(authService: AuthService | undefined, isProtectedRoute: boolean, protectedNavigationVersion: number) {
+function useAuthState(
+  authService: AuthService | undefined,
+  isProtectedRoute: boolean,
+  protectedNavigationVersion: number,
+  preserveDraftOnReturn: boolean,
+) {
   const [authState, setAuthState] = useState(createInitialAuthState);
   const resolutionVersion = useRef(0);
   const activeSessionRequest = useRef<AbortController | null>(null);
@@ -42,14 +47,16 @@ function useAuthState(authService: AuthService | undefined, isProtectedRoute: bo
     resolutionVersion.current += 1;
   }, []);
 
-  const revalidateSession = useCallback(() => {
+  const revalidateSession = useCallback((preserveDraft = false) => {
     if (authService === undefined) return;
 
     cancelSessionResolution();
     const sessionRequest = new AbortController();
     activeSessionRequest.current = sessionRequest;
     const currentResolutionVersion = resolutionVersion.current;
-    setAuthState(createInitialAuthState());
+    setAuthState((state) => preserveDraft && state.status === 'authenticated'
+      ? { ...state, isRevalidating: true }
+      : createInitialAuthState());
 
     void authService.getSession(sessionRequest.signal)
       .then((session) => {
@@ -89,11 +96,11 @@ function useAuthState(authService: AuthService | undefined, isProtectedRoute: bo
     if (!isProtectedRoute) return;
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') revalidateSession();
+      if (document.visibilityState === 'visible') revalidateSession(preserveDraftOnReturn);
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [isProtectedRoute, revalidateSession]);
+  }, [preserveDraftOnReturn, isProtectedRoute, revalidateSession]);
 
   useEffect(() => {
     if (authState.status !== 'authenticated') return;
@@ -203,7 +210,7 @@ export function App({ authService, hubRoute = DEFAULT_HUB_ROUTE, stockApi, rende
     clearAuthSessionState,
     beginProtectedRouteResolution,
     cancelSessionResolution,
-  } = useAuthState(authService, isProtectedRoute, protectedNavigationVersion);
+  } = useAuthState(authService, isProtectedRoute, protectedNavigationVersion, route?.name === 'registration');
 
   useEffect(() => {
     const handlePopState = () => {
@@ -284,7 +291,8 @@ export function App({ authService, hubRoute = DEFAULT_HUB_ROUTE, stockApi, rende
           ? <HubPage displayName={displayName} onSignOut={signOut}
               onRegister={operatorProfiles.includes('SOCIAL_ASSISTANCE') ? () => navigate('/registration') : undefined} />
           : route.name === 'registration'
-            ? <RegistrationPage csrfToken={authService?.getCsrfToken() ?? null}
+            ? <RegistrationPage key={authState.status === 'authenticated' ? authState.session.operator.loginIdentifier : undefined}
+                csrfToken={authService?.getCsrfToken() ?? null}
                 onExit={() => navigate(hubRoute.destination)} onExpired={handleSessionExpired}
                 onDenied={() => navigate('/access-denied')} />
             : renderStockRouteOrDefault(route.name)}

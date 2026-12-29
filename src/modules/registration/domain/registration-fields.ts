@@ -1,13 +1,13 @@
+import { PHONE_MAX_LENGTH } from './registration-limits.ts';
 import type { FieldValidationError } from '../../shared/errors.ts';
 
 const PHONE_MIN_LENGTH = 8;
-const PHONE_MAX_LENGTH = 20;
 const PHONE_ALLOWED_CHARACTERS = /^[0-9()+ -]+$/;
 
 export function readOptionalText(
   value: unknown,
   field: string,
-  maxLength: number | null,
+  maxLength: number,
   errors: FieldValidationError[],
 ): string | null {
   if (value === undefined || value === null) return null;
@@ -17,7 +17,7 @@ export function readOptionalText(
   }
   const trimmed = value.trim();
   if (trimmed.length === 0) return null;
-  if (maxLength !== null && trimmed.length > maxLength) {
+  if (trimmed.length > maxLength) {
     errors.push({ field, code: 'INVALID_LENGTH', message: `Este campo deve ter no máximo ${maxLength} caracteres.` });
     return null;
   }

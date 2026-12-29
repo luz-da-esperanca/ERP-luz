@@ -1,10 +1,10 @@
+import { REGISTRATION_TEXT_LIMIT } from './registration-limits.ts';
 import { readOptionalText, readPhone } from './registration-fields.ts';
 import { validationFailedError, type FieldValidationError } from '../../shared/errors.ts';
 
 const FAMILY_LOCATION_TYPES = ['URBAN', 'RURAL'] as const;
 export type FamilyLocationType = typeof FAMILY_LOCATION_TYPES[number];
 
-const NAME_MAX_LENGTH = 150;
 const ADDRESS_MAX_LENGTH = 200;
 const NEIGHBORHOOD_MAX_LENGTH = 100;
 const POSTAL_CODE_LENGTH = 8;
@@ -37,7 +37,7 @@ export function validateCreateFamilyFields(input: {
 }): FamilyFields {
   const errors: FieldValidationError[] = [];
   const fields: FamilyFields = {
-    name: readOptionalText(input.name, 'name', NAME_MAX_LENGTH, errors),
+    name: readOptionalText(input.name, 'name', REGISTRATION_TEXT_LIMIT, errors),
     address: readOptionalText(input.address, 'address', ADDRESS_MAX_LENGTH, errors),
     neighborhood: readOptionalText(input.neighborhood, 'neighborhood', NEIGHBORHOOD_MAX_LENGTH, errors),
     postalCode: readPostalCode(input.postalCode, errors),

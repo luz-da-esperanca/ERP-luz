@@ -114,3 +114,22 @@ it('reads only authorized fields and filters links without accepting a CPF looku
   expect((await restricted.get()).statusCode).toBe(403);
   expect((await restricted.get('/' + id)).statusCode).toBe(403);
 });
+
+it('accepts 150 characters and rejects longer optional registration fields without truncation', async () => {
+  const { familyId, post, get } = await setup();
+  const fields = ['kinship', 'sex', 'documentId', 'occupation', 'educationLevel'];
+  const limit = 'á'.repeat(150);
+  const payload = { ...registration, familyId };
+  const tooLong = Object.fromEntries(fields.map((field) => [field, limit + 'x']));
+  const invalid = await post({ ...payload, ...tooLong });
+  expect(invalid.statusCode).toBe(422);
+  expect(invalid.json()).toMatchObject({
+    errors: expect.arrayContaining(fields.map((field) => expect.objectContaining({ field, code: 'INVALID_LENGTH' }))),
+  });
+  const valid = await post({ ...payload, ...Object.fromEntries(fields.map((field) => [field, limit])) });
+  expect(valid.statusCode).toBe(201);
+  const detail = await get('/' + valid.json<{ id: string }>().id);
+  expect(detail.json()).toMatchObject({
+    sex: limit, documentId: limit, occupation: limit, educationLevel: limit, familyLinks: [{ kinship: limit }],
+  });
+});

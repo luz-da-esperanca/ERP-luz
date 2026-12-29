@@ -55,7 +55,7 @@ export interface AuthService {
 
 export type AuthState =
   | { readonly status: 'resolving' }
-  | { readonly status: 'authenticated'; readonly session: AuthSession }
+  | { readonly status: 'authenticated'; readonly session: AuthSession; readonly isRevalidating?: boolean }
   | { readonly status: 'unauthenticated' }
   | { readonly status: 'unavailable' };
 

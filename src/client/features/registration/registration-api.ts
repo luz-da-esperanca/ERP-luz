@@ -1,8 +1,10 @@
 export class RegistrationError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly code: string | undefined;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -72,7 +74,7 @@ async function request(path: string, options: RequestInit = {}) {
   const response = await fetch('/api/v1/' + path, { credentials: 'same-origin', cache: 'no-store', ...options });
   if (response.status === 401 || response.status === 403) throw new RegistrationError(response.status, 'Acesso não permitido');
   const body = record(await response.json());
-  if (!response.ok) throw new RegistrationError(response.status, failureMessage(body));
+  if (!response.ok) throw new RegistrationError(response.status, failureMessage(body), typeof body.code === 'string' ? body.code : undefined);
   return body;
 }
 
@@ -86,6 +88,8 @@ export async function listMembers(familyId: string, page: number) {
   const query = new URLSearchParams({ familyId, page: String(page) });
   return readPage(await request('persons?' + query), (item) => readMember(item, familyId));
 }
+
+export type SavedRegistration = Awaited<ReturnType<typeof saveRegistration>>;
 
 export async function saveRegistration(resource: 'families' | 'persons', body: string, key: string, csrf: string | null) {
   if (!csrf) throw new RegistrationError(401, 'Sessão expirada.');

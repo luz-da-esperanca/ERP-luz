@@ -1,7 +1,7 @@
 # Family, Person and Family Link Contract (`TF-01-02` / `PB-03` / `PB-04`)
 
 - **Status:** Implementation candidate — review pending
-- **Version:** 0.2.0
+- **Version:** 0.2.1
 - **Owner:** Gabriel (dev) (`@gaboliveira-alt`)
 - **Reviewer:** Fabricio (`@Fabricio-Fontenele`)
 - **Source:** `TF-01-02`, `PB-03`, `PB-04`, `RF-CAD-01`, `RF-CAD-02`, `RF-CAD-03`, `RF-CAD-08`, `RF-CAD-11`, `VAL-01` to `VAL-04`, `VAL-07`, `OP-01` to `OP-04`, `LAC-02`
@@ -12,6 +12,8 @@
 Define the server contract for the registration module: creating and consulting a Family (`RF-CAD-01`), creating an Assisted Person with a valid unique personal CPF (`RF-CAD-02`, `VAL-02`), and recording the Family Link that binds the two (`RF-CAD-03`).
 
 The protected React registration screen at `/registration` consumes these operations for the `TF-01-03` flow.
+
+The form keeps the operation key in memory until confirmation or explicit cancellation. After a lost response it reuses that key so the server compares normalized content. A `409 IDEMPOTENCY_CONFLICT` blocks resubmission until the operator explicitly starts a new operation. On return to the tab, the form remains hidden and inert during session verification. Only the same authorized operator can resume the draft. Leaving the form, reloading the page or losing access discards it. The client never writes the draft or the CPF to browser storage.
 
 ## 2. Implementation status
 
@@ -167,9 +169,10 @@ Creates an Assisted Person and the initial Family Link in one transaction with a
 | `cpf` | Required, `VAL-02`: 11 digits with leading zeros preserved, usual mask or digits only, normalized before comparison; letters, wrong length, repeated digits and bad check digits are rejected without reusing part of a malformed input. The normalized CPF belongs to exactly one person |
 | `birthDate` | Optional `YYYY-MM-DD`; `null` means "unknown" and is flagged, never replaced by a fictional date (`VAL-03`, `LAC-02`) |
 | `familyId` | Required UUID of an existing family authorized for the actor (`VAL-07`) |
-| `kinship` | Optional; only stored when informed and applicable; never inferred |
+| `kinship` | Optional text up to 150 characters. Store only when supplied and applicable. Never infer kinship. |
 | `linkStartDate` | Inclusive civil date (`YYYY-MM-DD`) from the registration or service context. The client supplies this context without requiring additional personal data. Never substitute the server clock for a missing fact date (`VAL-03`, `VAL-04`). |
-| `sex`, `documentId`, `occupation`, `educationLevel`, `phone` | Optional in the minimum registration (`RF-CAD-02`, `PB-04`) |
+| `sex`, `documentId`, `occupation`, `educationLevel` | Optional text up to 150 characters each (`RF-CAD-02`, `PB-04`) |
+| `phone` | Optional text, 8 to 20 characters when present, following §3.2 |
 
 No `titular` field exists in this payload: `LAC-02` is pending, so none may be required or assigned (`AC-26`).
 
@@ -185,7 +188,7 @@ The `201 Created` response contains `id` (person UUIDv7), `name`, `birthDate`, `
 
 An authorized retry with identical normalized content returns the original `201` response. Never echo CPF in a response, error or log. The server binds the normalized CPF to the operation using the shared salted secret verifier. The ordinary payload digest excludes the CPF. Both audit entries share the actor, operation ID and civil link start date. The person snapshot contains only the person ID, name, birth date and unknown flag. The link snapshot includes both identifiers, the link ID, period and kinship. The idempotency confirmation stores the public creation response.
 
-The registration client supplies the effective date explicitly. The server rejects invalid or future start dates using the São Paulo business date. Optional text values are trimmed and blank values become `null`. The phone format follows §3.2.
+The registration client supplies the effective date explicitly. The server rejects invalid or future start dates using the São Paulo business date. The client rejects incomplete birth dates before submission. A blank birth date remains unknown. Optional text values are trimmed and blank values become `null`. The five complementary text fields use the same technical length bound as the name, measured in UTF-16 code units after trimming. Oversized input returns `422 VALIDATION_FAILED` with `INVALID_LENGTH` and the affected field. Values are never truncated.
 
 ### 7.2 `GET /api/v1/persons` and `GET /api/v1/persons/:id`
 

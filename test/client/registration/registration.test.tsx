@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { App } from '../../../src/client/app.tsx';
-import type { AuthProfile, AuthService } from '../../../src/client/auth/auth-state.ts';
+import type { AuthProfile, AuthService, AuthSession } from '../../../src/client/auth/auth-state.ts';
 
 function openRegistration(profile: AuthProfile = 'SOCIAL_ASSISTANCE') {
   const authService: AuthService = {
@@ -16,6 +16,7 @@ function openRegistration(profile: AuthProfile = 'SOCIAL_ASSISTANCE') {
   };
   window.history.replaceState({}, '', '/registration');
   render(<App authService={authService} />);
+  return authService;
 }
 
 afterEach(() => {
@@ -69,4 +70,110 @@ it('keeps the confirmation visible if the following member lookup fails', async 
   fireEvent.click(await screen.findByText('Cadastrar pessoa'));
   expect((await screen.findByRole('alert')).textContent).toMatch(/cadastro foi salvo/i);
   expect(screen.getByText(/Cadastro de Ana concluído/)).toBeDefined();
+});
+
+it('requires explicit confirmation before starting a new operation after an idempotency conflict', async () => {
+  const keys: (string | null)[] = [];
+  vi.stubGlobal('fetch', async (_path: string, request: RequestInit) => {
+    keys.push(new Headers(request.headers).get('Idempotency-Key'));
+    if (keys.length === 1) throw new Error('Lost response');
+    return Response.json({ code: 'IDEMPOTENCY_CONFLICT' }, { status: 409 });
+  });
+  openRegistration();
+  fireEvent.click(await screen.findByText('Nova família'));
+  fireEvent.click(screen.getByText('Salvar família'));
+  await screen.findByRole('alert');
+  fireEvent.change(screen.getByLabelText('Nome da família'), { target: { value: 'Outra família' } });
+  fireEvent.click(screen.getByText('Salvar família'));
+  expect((await screen.findByRole('alert')).textContent).toContain('já foi confirmada');
+  expect(keys[1]).toBe(keys[0]);
+  expect(screen.getByText('Salvar família').hasAttribute('disabled')).toBe(true);
+  fireEvent.click(screen.getByText('Conferi os dados e quero iniciar outro cadastro'));
+  expect(keys).toHaveLength(2);
+  expect(screen.getByDisplayValue('Outra família')).toBeDefined();
+  fireEvent.click(screen.getByText('Salvar família'));
+  await screen.findByRole('alert');
+  expect(keys[2]).toBeTruthy();
+  expect(keys[2]).not.toBe(keys[1]);
+});
+
+it.each(['same', 'different', 'revoked', 'expired'])(
+  'keeps the draft and operation only for the same authorized operator after revalidation (%s)',
+  async (scenario) => {
+    const keys: (string | null)[] = [];
+    vi.stubGlobal('fetch', async (_path: string, request: RequestInit) => {
+      keys.push(new Headers(request.headers).get('Idempotency-Key'));
+      throw new Error('Lost response');
+    });
+    const auth = openRegistration();
+    fireEvent.click(await screen.findByText('Nova família'));
+    fireEvent.change(screen.getByLabelText('Nome da família'), { target: { value: 'Família Teste' } });
+    fireEvent.click(screen.getByText('Salvar família'));
+    await screen.findByRole('alert');
+
+    let resolveSession: (value: AuthSession | null) => void;
+    const refresh = new Promise<AuthSession | null>((resolve) => { resolveSession = resolve; });
+    vi.spyOn(auth, 'getSession').mockReturnValueOnce(refresh);
+    fireEvent(document, new Event('visibilitychange'));
+    expect(screen.getByText('Verificando acesso')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Salvar família' })).toBeNull();
+    await act(async () => resolveSession(scenario === 'expired' ? null : {
+      operator: {
+        loginIdentifier: scenario === 'different' ? 'other' : 'test', displayName: 'Synthetic',
+        profiles: [scenario === 'revoked' ? 'ADMIN' : 'SOCIAL_ASSISTANCE'],
+      },
+      expiresAt: '2099-10-25T12:30:00Z',
+    }));
+
+    if (scenario === 'same') {
+      expect(screen.queryByDisplayValue('Família Teste')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar família' }));
+      await screen.findByRole('alert');
+      expect(keys[1]).toBe(keys[0]);
+    } else {
+      expect(screen.queryByDisplayValue('Família Teste')).toBeNull();
+      const title = scenario === 'expired' ? 'Acessar sistema'
+        : scenario === 'revoked' ? 'Acesso não permitido' : 'Consultar família';
+      expect(await screen.findByText(title)).toBeDefined();
+    }
+  },
+);
+
+it('does not submit a partially entered birth date as an unknown date', async () => {
+  const fetch = vi.fn(async () => Response.json({
+    id: '0199a1b2-7c8a-7def-8123-456789abcdef', number: 'FAM-000001', name: 'Test',
+    address: null, neighborhood: null, postalCode: null, phone: null, locationType: null,
+  }, { status: 201 }));
+  vi.stubGlobal('fetch', fetch);
+  openRegistration();
+  fireEvent.click(await screen.findByText('Nova família'));
+  fireEvent.click(screen.getByText('Salvar família'));
+  const date = await screen.findByLabelText('Nascimento (opcional)');
+  // jsdom has no native date editor. Browsers expose a partial entry as empty with badInput set.
+  Object.defineProperty(date, 'validity', { value: { badInput: true } });
+  fireEvent.click(screen.getByText('Cadastrar pessoa'));
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('alert').textContent).toMatch(/nascimento/);
+  expect(document.activeElement).toBe(date);
+});
+
+it('shows the complementary field limits and rejects oversized values without silently truncating them', async () => {
+  const fetch = vi.fn(async () => Response.json({
+    id: '0199a1b2-7c8a-7def-8123-456789abcdef', number: 'FAM-000001', name: 'Test',
+    address: null, neighborhood: null, postalCode: null, phone: null, locationType: null,
+  }, { status: 201 }));
+  vi.stubGlobal('fetch', fetch);
+  openRegistration();
+  fireEvent.click(await screen.findByText('Nova família'));
+  fireEvent.click(screen.getByText('Salvar família'));
+  fireEvent.click(await screen.findByText('Dados complementares'));
+  for (const label of ['Parentesco', 'Sexo', 'RG', 'Ocupação', 'Escolaridade']) {
+    const input = screen.getByLabelText(label);
+    fireEvent.change(input, { target: { value: 'x'.repeat(151) } });
+    fireEvent.click(screen.getByText('Cadastrar pessoa'));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert').textContent).toContain('150');
+    expect(screen.getByDisplayValue('x'.repeat(151))).toBe(input);
+    fireEvent.change(input, { target: { value: '' } });
+  }
 });

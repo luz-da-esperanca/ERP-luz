@@ -55,7 +55,8 @@ it('serializes retries and prevents concurrent duplicates without disclosing CPF
   const cpf = '52998224725';
   const results = await Promise.all([post(cpf), post('529.982.247-25')]);
   expect(results.map((result) => result.statusCode).sort()).toEqual([201, 409]);
-  const key = randomUUID();
+  // This operation ID deliberately shares a prefix with a synthetic CPF.
+  const key = '52998200-1111-4000-8000-000000000000';
   const [first, retry] = await Promise.all([post('11144477735', key), post('111.444.777-35', key)]);
   expect(first.statusCode).toBe(201);
   expect(retry.statusCode).toBe(201);
@@ -72,7 +73,18 @@ it('serializes retries and prevents concurrent duplicates without disclosing CPF
     expect(entry.factDate).toBe('2025-03-01');
     expect(confirmations.map((item) => item.operationId)).toContain(entry.operationId);
   }
-  expect(JSON.stringify([entries, confirmations, results.map((result) => result.json())])).not.toMatch(/529\.?982|111\.?444/);
+  const snapshots = [
+    ...entries.flatMap((entry) => [entry.beforeJson, entry.afterJson]),
+    ...confirmations.map((confirmation) => confirmation.responseBody),
+    ...[...results, first, retry, conflict].map((response) => response.json<unknown>()),
+  ];
+  for (const snapshot of snapshots) {
+    const json = JSON.stringify(snapshot);
+    expect(json).not.toMatch(/"cpf":/i);
+    for (const value of [cpf, '529.982.247-25', '11144477735', '111.444.777-35']) {
+      expect(json).not.toContain(JSON.stringify(value));
+    }
+  }
 });
 
 it('recovers the person and link from PostgreSQL without exposing CPF or inferring missing fields', async () => {

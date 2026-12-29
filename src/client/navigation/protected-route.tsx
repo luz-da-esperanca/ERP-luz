@@ -36,7 +36,13 @@ export function ProtectedRoute({ requiredProfile, authState, onNavigate, childre
     if (outcome === 'forbidden') onNavigate('/access-denied');
   }, [onNavigate, outcome]);
 
-  if (outcome === 'allowed') return children;
+  if (outcome === 'allowed') {
+    const checking = authState.status === 'authenticated' && authState.isRevalidating === true;
+    return <>
+      {checking && <main aria-busy="true"><h1>Verificando acesso</h1></main>}
+      <div hidden={checking} inert={checking}>{children}</div>
+    </>;
+  }
 
   if (outcome === 'loading') {
     return <main aria-busy="true"><h1>Verificando acesso</h1></main>;
