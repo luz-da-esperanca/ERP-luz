@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { RegistrationError, saveRegistration, type Family, type SavedRegistration } from './registration-api.ts';
-import { FamilyFields, PersonFields, registrationFieldError } from './registration-fields.tsx';
+import { FamilyFields, PersonFields, readRegistrationFields, type FieldError } from './registration-fields.tsx';
 
 interface Props {
   family: Family | null;
@@ -8,7 +8,7 @@ interface Props {
   run: (action: () => Promise<void>) => Promise<void>;
   onSaved: (saved: SavedRegistration) => Promise<void>;
   onCancel: () => void;
-  onInvalid: (message: string) => void;
+  onInvalid: (error: FieldError) => void;
 }
 
 export function RegistrationForm({ family, csrfToken, run, onSaved, onCancel, onInvalid }: Props) {
@@ -24,15 +24,14 @@ export function RegistrationForm({ family, csrfToken, run, onSaved, onCancel, on
     event.preventDefault();
     if (hasConflict) return;
     const form = event.currentTarget;
-    const fieldError = registrationFieldError(form);
-    if (fieldError) return onInvalid(fieldError);
+    const result = readRegistrationFields(form);
+    if (!result.fields) return onInvalid(result.error);
     void run(async () => {
-      const fields = Object.fromEntries(new FormData(form));
       // Let the server compare normalized retries. Keep only the key in memory.
       operationKey.current ??= crypto.randomUUID();
       let saved: SavedRegistration;
       try {
-        saved = await saveRegistration(family?.id ?? null, fields, operationKey.current, csrfToken);
+        saved = await saveRegistration(family?.id ?? null, result.fields, operationKey.current, csrfToken);
       } catch (failure) {
         if (!(failure instanceof RegistrationError) || failure.code !== 'IDEMPOTENCY_CONFLICT') throw failure;
         setHasConflict(true);

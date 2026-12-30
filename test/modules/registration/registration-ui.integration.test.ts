@@ -62,9 +62,10 @@ it('registers a family and person through the protected UI and recovers the link
   expect(await db.client.family.count()).toBe(1);
   await screen.findByText('FAM-000001');
   change('Nome completo', 'Ana Teste');
-  change('Início do vínculo', '2025-10-01');
+  change('Início do vínculo', '01/10/2025');
   await click('Cadastrar pessoa');
-  await screen.findByText(/CPF próprio válido/);
+  await screen.findByText(/CPF próprio é obrigatório/);
+  expect(document.activeElement).toBe(screen.getByLabelText('CPF'));
   change('CPF', '11111111111');
   await click('Cadastrar pessoa');
   await screen.findByText(/CPF próprio válido/);
@@ -87,9 +88,14 @@ it('registers a family and person through the protected UI and recovers the link
   await screen.findByText('Nascimento desconhecido');
   change('Nome completo', 'Outra pessoa');
   change('CPF', '01234567890');
-  change('Início do vínculo', '2025-10-01');
+  change('Início do vínculo', '01/10/2025');
   await click('Cadastrar pessoa');
-  await screen.findByText('CPF já cadastrado.');
+  await screen.findByText(/CPF já cadastrado.*[Cc]onfira/);
+  expect(document.activeElement).toBe(screen.getByLabelText('CPF'));
   expect(screen.getByDisplayValue('Outra pessoa')).toBeDefined();
   expect(await db.client.person.count()).toBe(1);
+
+  await click('Ver dados de Ana Teste');
+  await screen.findByRole('main', { busy: false });
+  expect(screen.getByLabelText('CPF').hasAttribute('aria-invalid')).toBe(false);
 }, 45_000);

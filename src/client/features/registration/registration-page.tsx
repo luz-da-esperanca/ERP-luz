@@ -3,6 +3,8 @@ import {
   getPerson, listMembers, RegistrationError, searchFamilies, type SavedRegistration,
   type Family, type Member, type Page,
 } from './registration-api.ts';
+import { REGISTRATION_TEXT_LIMIT } from '../../../modules/registration/domain/registration-limits.ts';
+import { localDate, readRegistrationFields, useFieldErrors, type FieldError } from './registration-fields.tsx';
 import { RegistrationForm } from './registration-form.tsx';
 import './registration.css';
 
@@ -11,10 +13,6 @@ interface Props {
   onExit: () => void;
   onExpired: () => void;
   onDenied: () => void;
-}
-
-function localDate(date: string) {
-  return date.split('-').reverse().join('/');
 }
 
 function Pagination({ page, totalPages, load }: { page: number; totalPages: number; load: (page: number) => void }) {
@@ -75,7 +73,8 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
   const [term, setTerm] = useState('');
   const [members, setMembers] = useState<Page<Member> | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | FieldError>('');
+  const fieldsetRef = useFieldErrors(typeof error === 'string' ? undefined : error.fields);
   const [notice, setNotice] = useState<{ message: string; birth?: string } | null>(null);
   const [details, setDetails] = useState<PersonDetails | null>(null);
 
@@ -89,7 +88,7 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
     } catch (failure) {
       if (failure instanceof RegistrationError && failure.status === 401) return onExpired();
       if (failure instanceof RegistrationError && failure.status === 403) return onDenied();
-      setError(failure instanceof RegistrationError && failure.status < 500 ? failure.message
+      setError(failure instanceof RegistrationError && failure.status < 500 ? failure
         : 'Não foi possível confirmar a operação. Tente novamente sem alterar os dados.');
     } finally {
       setBusy(false);
@@ -145,14 +144,17 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
       <h1>Cadastro de famílias</h1>
       <button type="button" onClick={onExit} disabled={busy}>Área inicial</button>
     </header>
-    <fieldset disabled={busy}>
+    <fieldset ref={fieldsetRef} disabled={busy}>
       {screen === 'search' ? <section>
         <h2>Consultar família</h2>
         <form onSubmit={(event) => {
           event.preventDefault();
-          search(String(new FormData(event.currentTarget).get('query')).trim(), 1);
+          const result = readRegistrationFields(event.currentTarget);
+          if (!result.fields) return setError(result.error);
+          search(String(result.fields.query).trim(), 1);
         }}>
-          <label>Número ou nome da família<input name="query" placeholder="FAM-000001" maxLength={150} /></label>
+          <label>Número ou nome da família<input name="query"
+            placeholder="FAM-000001" data-limit={REGISTRATION_TEXT_LIMIT} /></label>
           <div className="registration-actions">
             <button type="submit">Buscar</button>
             <button type="button" onClick={() => switchScreen('family')}>Nova família</button>
@@ -169,12 +171,12 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
           showPerson={(id) => void run(async () => setDetails(await getPerson(id)))}
           load={(page) => void run(async () => setMembers(await listMembers(family.id, page)))} />}
         <RegistrationForm key={screen} family={family} csrfToken={csrfToken} run={run}
-          onInvalid={(message) => { setNotice(null); setError(message); }}
+          onInvalid={(failure) => { setNotice(null); setError(failure); }}
           onSaved={showConfirmation} onCancel={() => switchScreen('search')} />
       </>}
     </fieldset>
     {busy && <p role="status">Aguarde…</p>}
     {notice && <div role="status"><strong>{notice.message}</strong> {notice.birth && <span>{notice.birth}</span>}</div>}
-    {error && <p role="alert">{error}</p>}
+    {error && <p id="registration-error" role="alert">{typeof error === 'string' ? error : error.message}</p>}
   </main>;
 }

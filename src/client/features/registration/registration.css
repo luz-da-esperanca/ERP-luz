@@ -81,3 +81,4 @@
 .registration [role] { padding: .9rem 1rem; border-radius: .5rem; }
 .registration [role="alert"] { background: #fdf0ed; color: #7d1f14; }
 .registration [role="status"] { background: #e8f1e1; color: #29461d; }
+.registration [aria-invalid="true"] { border: 2px solid #a32e20; }

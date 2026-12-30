@@ -17,6 +17,13 @@ const person = {
   },
 };
 
+function expectAccessibleError(control: HTMLElement) {
+  expect(control.getAttribute('aria-invalid')).toBe('true');
+  const description = control.getAttribute('aria-describedby');
+  expect(document.getElementById(description ?? '')).toBe(screen.getByRole('alert'));
+  expect(document.activeElement).toBe(control);
+}
+
 function openRegistration(profile: AuthProfile = 'SOCIAL_ASSISTANCE') {
   const authService: AuthService = {
     getSession: async () => ({
@@ -156,30 +163,61 @@ it('does not submit a partially entered birth date as an unknown date', async ()
   fireEvent.click(await screen.findByText('Nova família'));
   fireEvent.click(screen.getByText('Salvar família'));
   const date = await screen.findByLabelText('Nascimento (opcional)');
-  // jsdom has no native date editor. Browsers expose a partial entry as empty with badInput set.
-  Object.defineProperty(date, 'validity', { value: { badInput: true } });
+  fireEvent.change(date, { target: { value: '12/04/' } });
   fireEvent.click(screen.getByText('Cadastrar pessoa'));
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('alert').textContent).toMatch(/nascimento/);
-  expect(document.activeElement).toBe(date);
+  expectAccessibleError(date);
 });
 
-it('shows the complementary field limits and rejects oversized values without silently truncating them', async () => {
+it('rejects oversized person fields without silently truncating them', async () => {
   const fetch = vi.fn(async () => Response.json(family, { status: 201 }));
   vi.stubGlobal('fetch', fetch);
   openRegistration();
   fireEvent.click(await screen.findByText('Nova família'));
   fireEvent.click(screen.getByText('Salvar família'));
   fireEvent.click(await screen.findByText('Dados complementares'));
-  for (const label of ['Parentesco', 'Sexo', 'RG', 'Ocupação', 'Escolaridade']) {
+  for (const label of ['Nome completo', 'Parentesco', 'Sexo', 'RG', 'Ocupação', 'Escolaridade']) {
     const input = screen.getByLabelText(label);
     fireEvent.change(input, { target: { value: 'x'.repeat(151) } });
     fireEvent.click(screen.getByText('Cadastrar pessoa'));
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('alert').textContent).toContain('150');
     expect(screen.getByDisplayValue('x'.repeat(151))).toBe(input);
+    expectAccessibleError(input);
     fireEvent.change(input, { target: { value: '' } });
   }
+});
+
+it.each([
+  ['Nome da família', 150], ['Endereço', 200], ['Bairro', 100], ['Telefone', 20],
+] as const)('preserves oversized %s for correction before saving a family', async (label, limit) => {
+  const send = vi.fn();
+  vi.stubGlobal('fetch', send);
+  openRegistration();
+  fireEvent.click(await screen.findByText('Nova família'));
+  const input = screen.getByLabelText(label);
+  const value = '1'.repeat(limit + 1);
+  fireEvent.change(input, { target: { value } });
+  fireEvent.click(screen.getByText('Salvar família'));
+  expect(send).not.toHaveBeenCalled();
+  expect(input.hasAttribute('maxlength')).toBe(false);
+  expect(screen.getByDisplayValue(value)).toBe(input);
+  expectAccessibleError(input);
+  expect(screen.getByRole('alert').textContent).toContain(String(limit));
+});
+
+it('keeps the full family query and explains its length limit', async () => {
+  const send = vi.fn();
+  vi.stubGlobal('fetch', send);
+  openRegistration();
+  const query = await screen.findByLabelText('Número ou nome da família');
+  fireEvent.change(query, { target: { value: 'x'.repeat(151) } });
+  fireEvent.click(screen.getByText('Buscar'));
+  expect(send).not.toHaveBeenCalled();
+  expect(query.hasAttribute('maxlength')).toBe(false);
+  expectAccessibleError(query);
+  expect(screen.getByRole('alert').textContent).toContain('150');
 });
 
 async function startPersonRegistration() {
@@ -187,9 +225,27 @@ async function startPersonRegistration() {
   fireEvent.click(await screen.findByText('Nova família'));
   fireEvent.click(screen.getByText('Salvar família'));
   fireEvent.change(await screen.findByLabelText('Nome completo'), { target: { value: 'Ana' } });
-  fireEvent.change(screen.getByLabelText('Início do vínculo'), { target: { value: '2025-10-01' } });
+  fireEvent.change(screen.getByLabelText('Início do vínculo'), { target: { value: '01/10/2025' } });
   fireEvent.change(screen.getByLabelText('CPF'), { target: { value: '01234567890' } });
 }
+
+it('reveals and highlights the rejected complementary field without clearing valid entries', async () => {
+  vi.stubGlobal('fetch', async (path: string) => path.endsWith('/families')
+    ? Response.json(family, { status: 201 })
+    : Response.json({ code: 'VALIDATION_FAILED', errors: [
+      { field: 'phone', code: 'INVALID_FORMAT', message: 'Confira o telefone.' },
+      { field: 'birthDate', code: 'INVALID_FORMAT', message: 'Confira o nascimento.' },
+    ] }, { status: 422 }));
+  await startPersonRegistration();
+  const phone = screen.getByRole('textbox', { name: 'Telefone', hidden: true });
+  fireEvent.change(phone, { target: { value: '123' } });
+  fireEvent.click(screen.getByText('Cadastrar pessoa'));
+  expect((await screen.findByRole('alert')).textContent).toContain('Confira o telefone.');
+  expect(screen.getByDisplayValue('Ana')).toBeDefined();
+  expect(phone.closest('details')?.open).toBe(true);
+  expectAccessibleError(phone);
+  expect(screen.getByLabelText('Nascimento (opcional)').getAttribute('aria-invalid')).toBe('true');
+});
 
 it.each([
   ['missing link', 201, { name: 'Ana', birthDate: null }],
@@ -233,6 +289,38 @@ it.each([
   expect(screen.getByRole('alert').textContent).toContain('Não foi possível confirmar');
   expect(screen.getByDisplayValue('Test')).toBeDefined();
   expect(screen.queryByText('Vincular pessoa')).toBeNull();
+});
+
+it('accepts Brazilian dates and sends civil dates without swapping day and month', async () => {
+  const send = vi.fn().mockResolvedValueOnce(Response.json(family, { status: 201 }))
+    .mockRejectedValueOnce(new Error('Offline'));
+  vi.stubGlobal('fetch', send);
+  await startPersonRegistration();
+  const birth = screen.getByLabelText('Nascimento (opcional)');
+  fireEvent.change(birth, { target: { value: '29022024' } });
+  fireEvent.blur(birth);
+  expect(screen.getByDisplayValue('29/02/2024')).toBe(birth);
+  fireEvent.click(screen.getByText('Cadastrar pessoa'));
+  await screen.findByRole('alert');
+  expect(send).toHaveBeenLastCalledWith('/api/v1/persons', expect.objectContaining({
+    body: expect.stringContaining('"linkStartDate":"2025-10-01"'),
+  }));
+  expect(send).toHaveBeenLastCalledWith('/api/v1/persons', expect.objectContaining({
+    body: expect.stringContaining('"birthDate":"2024-02-29"'),
+  }));
+});
+
+it('rejects impossible civil dates without discarding the entry', async () => {
+  const send = vi.fn().mockResolvedValueOnce(Response.json(family, { status: 201 }));
+  vi.stubGlobal('fetch', send);
+  await startPersonRegistration();
+  const start = screen.getByLabelText('Início do vínculo');
+  fireEvent.change(start, { target: { value: '31/04/2025' } });
+  fireEvent.click(screen.getByText('Cadastrar pessoa'));
+  expect(send).toHaveBeenCalledTimes(1);
+  expectAccessibleError(start);
+  expect(screen.getByDisplayValue('31/04/2025')).toBe(start);
+  expect(screen.getByRole('alert').textContent).toContain('dd/mm/aaaa');
 });
 
 it('keeps the family draft and retry key until the normalized confirmation matches', async () => {
@@ -284,6 +372,18 @@ it.each([undefined, null, 'Filha', 7])('rejects a mismatched kinship (%s) and re
   expect(keys[1]).toBe(keys[0]);
 });
 
+it('explains a duplicate family without blaming a CPF or discarding the draft', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ code: 'DUPLICATE_RESOURCE' }, { status: 409 }));
+  openRegistration();
+  fireEvent.click(await screen.findByText('Nova família'));
+  fireEvent.change(screen.getByLabelText('Nome da família'), { target: { value: 'Exemplo' } });
+  fireEvent.click(screen.getByText('Salvar família'));
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toMatch(/família/i);
+  expect(alert.textContent).not.toContain('CPF');
+  expect(screen.getByDisplayValue('Exemplo')).toBeDefined();
+});
+
 it.each(['FAM-1000000', 'FAM-9223372036854775807'])('accepts the canonical family number %s', async (number) => {
   vi.stubGlobal('fetch', async () => Response.json({ ...family, number }, { status: 201 }));
   openRegistration();
@@ -291,4 +391,24 @@ it.each(['FAM-1000000', 'FAM-9223372036854775807'])('accepts the canonical famil
   fireEvent.click(screen.getByText('Salvar família'));
   await screen.findByText('Família cadastrada.');
   expect(screen.getByText(number)).toBeDefined();
+});
+
+it('displays pasted ISO dates in Brazilian order on blur and submission without blur', async () => {
+  const send = vi.fn().mockResolvedValueOnce(Response.json(family, { status: 201 }))
+    .mockRejectedValueOnce(new Error('Offline'));
+  vi.stubGlobal('fetch', send);
+  await startPersonRegistration();
+  const birth = screen.getByLabelText('Nascimento (opcional)');
+  const start = screen.getByLabelText('Início do vínculo');
+  fireEvent.change(birth, { target: { value: '1990-04-12' } });
+  fireEvent.blur(birth);
+  fireEvent.change(start, { target: { value: '2025-10-01' } });
+  if (!(start instanceof HTMLInputElement) || !start.form) throw new Error('Missing registration form.');
+  fireEvent.submit(start.form);
+  await screen.findByRole('alert');
+  expect(screen.getByDisplayValue('12/04/1990')).toBe(birth);
+  expect(screen.getByDisplayValue('01/10/2025')).toBe(start);
+  expect(send).toHaveBeenLastCalledWith('/api/v1/persons', expect.objectContaining({
+    body: expect.stringContaining('"birthDate":"1990-04-12"'),
+  }));
 });

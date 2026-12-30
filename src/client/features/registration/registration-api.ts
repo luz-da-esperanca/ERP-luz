@@ -4,10 +4,12 @@ import { isUuidV7, isValidIsoCalendarDate } from '../../../modules/shared/identi
 export class RegistrationError extends Error {
   readonly status: number;
   readonly code: string | undefined;
-  constructor(status: number, message: string, code?: string) {
+  readonly fields: readonly string[];
+  constructor(status: number, message: string, code?: string, fields: readonly string[] = []) {
     super(message);
     this.status = status;
     this.code = code;
+    this.fields = fields;
   }
 }
 
@@ -78,20 +80,32 @@ function readPage<T>(body: Record<string, unknown>, parse: (item: unknown) => T)
   return { items: body.items.map(parse), page: body.page, totalPages: body.totalPages };
 }
 
-function failureMessage(body: Record<string, unknown>) {
-  if (body.code === 'DUPLICATE_RESOURCE') return 'CPF já cadastrado.';
-  if (body.code === 'VALIDATION_FAILED' && Array.isArray(body.errors)) {
-    const messages = body.errors.map((issue) => text(record(issue).message));
-    if (messages.length) return messages.join(' ');
+function registrationFailure(status: number, body: Record<string, unknown>, path: string) {
+  const code = typeof body.code === 'string' ? body.code : undefined;
+  if (status === 409 && code === 'DUPLICATE_RESOURCE') {
+    if (path === 'families') {
+      return new RegistrationError(status, 'Conflito no cadastro da família. Consulte os registros antes de tentar novamente.', code);
+    }
+    if (path === 'persons') {
+      return new RegistrationError(status, 'CPF já cadastrado. Confira o CPF informado antes de continuar.', code, ['cpf']);
+    }
   }
-  return 'Não foi possível concluir a operação. Confira os dados e tente novamente.';
+  if (status === 422 && code === 'VALIDATION_FAILED' && Array.isArray(body.errors) && body.errors.length) {
+    const issues = body.errors.map(record);
+    const fields = issues.map((issue) => text(issue.field));
+    const message = issues.map((issue) => issue.field === 'cpf' && issue.code === 'REQUIRED_FIELD'
+      ? 'O CPF próprio é obrigatório. Informe os 11 dígitos.'
+      : text(issue.message)).join(' ');
+    return new RegistrationError(status, message, code, fields);
+  }
+  return new RegistrationError(status, 'Não foi possível concluir a operação. Confira os dados e tente novamente.', code);
 }
 
 async function request(path: string, options: RequestInit = {}) {
   const response = await fetch('/api/v1/' + path, { credentials: 'same-origin', cache: 'no-store', ...options });
   if (response.status === 401 || response.status === 403) throw new RegistrationError(response.status, 'Acesso não permitido');
   const body = record(await response.json());
-  if (!response.ok) throw new RegistrationError(response.status, failureMessage(body), typeof body.code === 'string' ? body.code : undefined);
+  if (!response.ok) throw registrationFailure(response.status, body, path);
   if (options.method === 'POST' && response.status !== 201) throw new Error('Unconfirmed registration.');
   return body;
 }
