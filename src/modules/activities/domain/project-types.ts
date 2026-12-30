@@ -3,7 +3,7 @@ import {
   isUuidV4OrV7,
   isValidIsoCalendarDate,
   isValidPeriod,
-} from '../../shared/identifiers-and-time.ts';
+} from '../../shared/identifier-and-date-validation.ts';
 
 export type InstituteCode =
   | 'CRIANCA'

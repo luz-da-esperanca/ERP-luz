@@ -1,3 +1,4 @@
+import { requirePositiveIntegerVersion } from '../../shared/expected-version.ts';
 import { requireChangeReason } from '../../shared/change-reason.ts';
 import { buildPage, DEFAULT_PAGINATION, type Page, type Pagination } from '../../shared/pagination.ts';
 import type { MutationContext, TransactionRunner } from '../../shared/transactions.ts';
@@ -9,7 +10,6 @@ import {
   rateLimitedError,
   resourceNotFoundError,
   staleVersionError,
-  validationFailedError,
 } from '../../shared/errors.ts';
 import { generateUuidV7, isUuidV4OrV7, validateFactDate } from '../../shared/identifiers-and-time.ts';
 import {
@@ -333,16 +333,7 @@ export class AccessService {
     if (!isUuidV4OrV7(input.targetUserId)) {
       throw resourceNotFoundError('Usuário não encontrado.');
     }
-    if (typeof input.version !== 'number' || !Number.isInteger(input.version) || input.version < 1) {
-      throw validationFailedError([
-        {
-          field: 'version',
-          code: 'INVALID_FORMAT',
-          message: 'A versão do registro é obrigatória e deve ser um número inteiro positivo.',
-        },
-      ]);
-    }
-    const expectedVersion = input.version;
+    const expectedVersion = requirePositiveIntegerVersion(input.version);
     const profiles = validateProfilesList(input.profiles, 'profiles');
     const reason = requireChangeReason(input.reason);
 
@@ -412,16 +403,7 @@ export class AccessService {
     if (!isUuidV4OrV7(input.targetUserId)) {
       throw resourceNotFoundError('Usuário não encontrado.');
     }
-    if (typeof input.version !== 'number' || !Number.isInteger(input.version) || input.version < 1) {
-      throw validationFailedError([
-        {
-          field: 'version',
-          code: 'INVALID_FORMAT',
-          message: 'A versão do registro é obrigatória e deve ser um número inteiro positivo.',
-        },
-      ]);
-    }
-    const expectedVersion = input.version;
+    const expectedVersion = requirePositiveIntegerVersion(input.version);
     const reason = requireChangeReason(input.reason);
 
     const result = await this.transactions(({ repository, auditTrail, idempotency }) => idempotency.execute({

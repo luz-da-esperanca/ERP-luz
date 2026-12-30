@@ -33,14 +33,10 @@ export function createProblem(status: keyof typeof problemDefinitions, traceId: 
 }
 
 export function createProblemFromError(error: ApplicationError, traceId: string): ProblemDetails {
-  const base = problemDefinitions[error.status];
   return {
-    type: `urn:erp:problem:${base.type}`,
-    title: base.title,
-    status: error.status,
+    ...createProblem(error.status, traceId),
     detail: error.detail,
     code: error.code,
-    traceId,
     ...(error.errors ? { errors: error.errors } : {}),
   };
 }

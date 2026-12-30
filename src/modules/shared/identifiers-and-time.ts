@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { validationFailedError } from './errors.ts';
 import { isValidIsoCalendarDate } from './identifier-and-date-validation.ts';
 
-export { isUuidV4OrV7, isValidIsoCalendarDate } from './identifier-and-date-validation.ts';
+export { isUuidV4OrV7, isValidIsoCalendarDate, isValidPeriod } from './identifier-and-date-validation.ts';
 
 export function validateFactDate(value: string | undefined): void {
   if (value !== undefined && !isValidIsoCalendarDate(value)) {
@@ -36,18 +36,7 @@ export function generateUuidV7(nowMs: number = Date.now()): string {
 }
 
 /**
- * Validates that a half-open period [startDate, endDate) has real calendar dates
- * and endDate > startDate when endDate is informed (VAL-04).
- */
-export function isValidPeriod(startDate: string, endDate: string | null | undefined): boolean {
-  if (!isValidIsoCalendarDate(startDate)) return false;
-  if (endDate === null || endDate === undefined) return true;
-  if (!isValidIsoCalendarDate(endDate)) return false;
-  return startDate < endDate;
-}
-
-/**
- * Formats a Date into YYYY-MM-DD in the America/Sao_Paulo business time zone (ADR-0003).
+ * Formats a Date into YYYY-MM-DD in the America/Sao_Paulo business time zone (registration contract, VAL-03).
  */
 export function currentBusinessDateInSaoPaulo(now: Date = new Date()): string {
   const formatter = new Intl.DateTimeFormat('en-CA', {

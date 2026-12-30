@@ -33,10 +33,6 @@ export interface Persistence {
 }
 
 export function createPrismaPersistence(client: PrismaClient, clock: () => Date = () => new Date()): Persistence {
-  const accessRepository = new PrismaAccessRepository(client);
-  const projectsRepository = new PrismaProjectsRepository(client);
-  const stockOriginsRepository = new PrismaStockOriginsRepository(client);
-  const registrationRepository = new PrismaRegistrationRepository(client);
   async function run<Result>(work: (transaction: Prisma.TransactionClient) => Promise<Result>): Promise<Result> {
     try {
       return await client.$transaction(work, { maxWait: 10_000, timeout: 10_000 });
@@ -45,37 +41,27 @@ export function createPrismaPersistence(client: PrismaClient, clock: () => Date 
       throw translatePersistenceError(error) ?? error;
     }
   }
+  function runner<Repository>(
+    RepositoryAdapter: new (transaction: Prisma.TransactionClient) => Repository,
+  ): TransactionRunner<MutationContext<Repository>> {
+    return (work) => run((transaction) => work({
+      repository: new RepositoryAdapter(transaction),
+      auditTrail: new PrismaAuditTrail(transaction, clock),
+      idempotency: new PrismaIdempotencyStore(transaction, clock),
+    }));
+  }
+
   return {
     stockCatalogRepository: new PrismaStockCatalogRepository(client),
-    stockCatalogTransactions: (work) => run((transaction) => work({
-      repository: new PrismaStockCatalogRepository(transaction),
-      auditTrail: new PrismaAuditTrail(transaction, clock),
-      idempotency: new PrismaIdempotencyStore(transaction, clock),
-    })),
-    stockOriginsRepository,
-    accessRepository,
-    projectsRepository,
-    registrationRepository,
-    accessTransactions: (work) => run((transaction) => work({
-      repository: new PrismaAccessRepository(transaction),
-      auditTrail: new PrismaAuditTrail(transaction, clock),
-      idempotency: new PrismaIdempotencyStore(transaction, clock),
-    })),
-    projectTransactions: (work) => run((transaction) => work({
-      repository: new PrismaProjectsRepository(transaction),
-      auditTrail: new PrismaAuditTrail(transaction, clock),
-      idempotency: new PrismaIdempotencyStore(transaction, clock),
-    })),
-    registrationTransactions: (work) => run((transaction) => work({
-      repository: new PrismaRegistrationRepository(transaction),
-      auditTrail: new PrismaAuditTrail(transaction, clock),
-      idempotency: new PrismaIdempotencyStore(transaction, clock),
-    })),
-    stockOriginTransactions: (work) => run((transaction) => work({
-      repository: new PrismaStockOriginsRepository(transaction),
-      auditTrail: new PrismaAuditTrail(transaction, clock),
-      idempotency: new PrismaIdempotencyStore(transaction, clock),
-    })),
+    stockCatalogTransactions: runner(PrismaStockCatalogRepository),
+    stockOriginsRepository: new PrismaStockOriginsRepository(client),
+    stockOriginTransactions: runner(PrismaStockOriginsRepository),
+    accessRepository: new PrismaAccessRepository(client),
+    accessTransactions: runner(PrismaAccessRepository),
+    projectsRepository: new PrismaProjectsRepository(client),
+    projectTransactions: runner(PrismaProjectsRepository),
+    registrationRepository: new PrismaRegistrationRepository(client),
+    registrationTransactions: runner(PrismaRegistrationRepository),
   };
 }
 
