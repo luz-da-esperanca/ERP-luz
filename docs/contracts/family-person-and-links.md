@@ -23,6 +23,8 @@ The form keeps the operation key in memory until confirmation or explicit cancel
 | Person create with valid unique CPF | `RF-CAD-02`, `RF-CAD-08` (`PB-04`) | Implemented for standalone social assistance registration |
 | Family link, atomic minimum registration | `RF-CAD-03`, `RF-CAD-11` (`PB-04`) | Implemented for standalone social assistance registration |
 
+Before selecting a newly created family, the client checks its UUIDv7, canonical family number, creation timestamp and all six normalized fields. Before clearing a person draft, it verifies the person and link identifiers, selected family, link start, open end, normalized kinship, name and birth information. Operation keys still accept UUIDv4 or UUIDv7.
+
 The [registration integration test](../../test/modules/registration/registration-ui.integration.test.ts) exercises React in jsdom through an HTTP listener and a disposable PostgreSQL database. It reopens registration, searches by family number and reads the stored family, person, unknown birth date and initial link.
 
 ## 3. Domain rules and the pending `LAC-02` state

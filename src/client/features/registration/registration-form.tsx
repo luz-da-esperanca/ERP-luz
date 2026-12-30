@@ -28,14 +28,11 @@ export function RegistrationForm({ family, csrfToken, run, onSaved, onCancel, on
     if (fieldError) return onInvalid(fieldError);
     void run(async () => {
       const fields = Object.fromEntries(new FormData(form));
-      const body = JSON.stringify(family ? { ...fields, familyId: family.id }
-        : { ...fields, locationType: fields.locationType || null });
-
       // Let the server compare normalized retries. Keep only the key in memory.
       operationKey.current ??= crypto.randomUUID();
       let saved: SavedRegistration;
       try {
-        saved = await saveRegistration(family ? 'persons' : 'families', body, operationKey.current, csrfToken);
+        saved = await saveRegistration(family?.id ?? null, fields, operationKey.current, csrfToken);
       } catch (failure) {
         if (!(failure instanceof RegistrationError) || failure.code !== 'IDEMPOTENCY_CONFLICT') throw failure;
         setHasConflict(true);
