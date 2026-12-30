@@ -358,3 +358,21 @@ describe('C-02 client adapter proof', () => {
     expect(screen.queryByRole('heading', { name: 'Área inicial' })).toBeNull();
   });
 });
+
+it('shows the wait interval returned by the server after repeated login failures', async () => {
+  const app = createApp({
+    checkDatabase: async () => {},
+    clock: () => new Date('2026-10-21T12:00:00Z'),
+    securityConfig: { maxFailedLoginAttempts: 1, lockoutDurationSeconds: 37 },
+  });
+  onTestFinished(() => app.close());
+  const authService = createHttpAuthService({ fetchClient: createIntegratedFetch(app) });
+  const credentials = { loginIdentifier: 'synthetic operator', password: 'Incorrect!123' };
+  await authService.signIn(credentials);
+  window.history.replaceState({}, '', '/login');
+  render(<App authService={authService} />);
+  fireEvent.change(screen.getByLabelText('Identificador de acesso'), { target: { value: credentials.loginIdentifier } });
+  fireEvent.change(screen.getByLabelText('Senha'), { target: { value: credentials.password } });
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('Aguarde 37 segundos');
+});

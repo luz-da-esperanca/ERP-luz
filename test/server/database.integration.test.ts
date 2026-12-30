@@ -73,7 +73,7 @@ it('integrates CLI provisioning, the published HTTP contracts, authorization, pr
   const database = createDatabase(connectionString);
   const suffix = randomUUID();
   const adminLogin = `admin-${suffix}`;
-  const coordinatorLogin = `coord-${suffix}`;
+  const coordinatorLogin = `coord ${suffix}`;
   const password = 'SyntheticIntegrationPassword!123';
   const projectName = `Integration ${suffix}`;
   const app = createApp({ checkDatabase: database.check, persistence: createPrismaPersistence(database.client), secureCookies: true });
@@ -103,7 +103,7 @@ it('integrates CLI provisioning, the published HTTP contracts, authorization, pr
   const userKey = randomUUID();
   const createUser = { method: 'POST' as const, url: '/api/v1/users',
     headers: { ...adminHeaders, 'idempotency-key': userKey },
-    payload: { loginIdentifier: coordinatorLogin, displayName: 'Synthetic Coordinator', password, profiles: ['COORDINATOR'] },
+    payload: { loginIdentifier: `  ${coordinatorLogin.toUpperCase()}  `, displayName: 'Synthetic Coordinator', password, profiles: ['COORDINATOR'] },
   };
   const userResponse = await app.inject(createUser);
   expect(userResponse.statusCode).toBe(201);

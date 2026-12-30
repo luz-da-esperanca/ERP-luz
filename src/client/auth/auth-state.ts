@@ -1,15 +1,10 @@
+import type { AccessProfile } from '../../modules/access/domain/access-profiles.ts';
+
 /**
  * Client-facing C-02 profile identifiers. A route guard must still receive a
  * server-authorized response for every protected operation.
  */
-export type AuthProfile =
-  | 'COORDINATOR'
-  | 'SOCIAL_ASSISTANCE'
-  | 'PERIODIC_ACTIVITY'
-  | 'POINT_IN_TIME_SERVICE'
-  | 'STOCK_DISTRIBUTION'
-  | 'BAZAR'
-  | 'ADMIN';
+export type AuthProfile = AccessProfile;
 
 export interface AuthCredentials {
   readonly loginIdentifier: string;
@@ -38,6 +33,7 @@ export interface AuthSession {
 export type SignInResult =
   | { readonly status: 'authenticated'; readonly session: AuthSession }
   | { readonly status: 'invalid-credentials' }
+  | { readonly status: 'rate-limited'; readonly retryAfterSeconds: number }
   | { readonly status: 'unavailable' };
 
 /**

@@ -1,22 +1,12 @@
 import type {
   AuthCredentials,
-  AuthProfile,
   AuthService,
   AuthSession,
   AuthenticatedOperator,
   SignInResult,
 } from './auth-state.ts';
+import { isAccessProfile } from '../../modules/access/domain/access-profiles.ts';
 import { hasValidSessionExpiry } from './auth-state.ts';
-
-const AUTH_PROFILES: readonly AuthProfile[] = [
-  'COORDINATOR',
-  'SOCIAL_ASSISTANCE',
-  'PERIODIC_ACTIVITY',
-  'POINT_IN_TIME_SERVICE',
-  'STOCK_DISTRIBUTION',
-  'BAZAR',
-  'ADMIN',
-];
 
 const LOGOUT_INTENT_KEY = 'erp.logout-intent';
 
@@ -92,6 +82,12 @@ export function createHttpAuthService(options: HttpAuthServiceOptions = {}): Aut
 
         if (response.status === 401 && await hasProblemCode(response, 'INVALID_CREDENTIALS')) {
           return { status: 'invalid-credentials' };
+        }
+        if (response.status === 429 && await hasProblemCode(response, 'RATE_LIMITED')) {
+          const delay = response.headers.get('Retry-After');
+          if (delay && /^[0-9]+$/.test(delay) && Number.isSafeInteger(Number(delay)) && Number(delay) > 0) {
+            return { status: 'rate-limited', retryAfterSeconds: Number(delay) };
+          }
         }
         if (!response.ok) return { status: 'unavailable' };
 
@@ -173,17 +169,13 @@ function readOperator(value: unknown): AuthenticatedOperator | null {
     || typeof value.loginIdentifier !== 'string'
     || typeof value.displayName !== 'string'
     || !Array.isArray(value.profiles)
-    || !value.profiles.every(isAuthProfile)) return null;
+    || !value.profiles.every(isAccessProfile)) return null;
 
   return {
     loginIdentifier: value.loginIdentifier,
     displayName: value.displayName,
     profiles: value.profiles,
   };
-}
-
-function isAuthProfile(value: unknown): value is AuthProfile {
-  return typeof value === 'string' && AUTH_PROFILES.some((profile) => profile === value);
 }
 
 async function hasProblemCode(response: Response, expectedCode: string): Promise<boolean> {

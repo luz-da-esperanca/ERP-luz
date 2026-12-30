@@ -32,6 +32,7 @@ Every authenticated user (`Operator`) has one or more explicit profiles, as requ
 
 - **Login identifier (`VAL-11`, `VAL-12`):**
   - Trimmed of leading/trailing whitespace and compared case-insensitively (`normalizedLogin = loginIdentifier.trim().toLowerCase()`).
+  - Internal spaces are preserved during provisioning, account creation and sign-in.
   - Length: `3..120` characters after trimming; empty or whitespace-only values are rejected with `422 VALIDATION_FAILED` (field codes such as `REQUIRED_FIELD`, `INVALID_FORMAT`, or `INVALID_LENGTH`).
   - Uniqueness is enforced on `normalizedLogin` both in the application and via a PostgreSQL unique constraint (`OP-01`, `AC-53`).
 - **Password (`VAL-11`, `RNF-SEG-01`):**
@@ -43,7 +44,7 @@ Every authenticated user (`Operator`) has one or more explicit profiles, as requ
 - **Repeated failed login protection (`RNF-SEG-02`, `LAC-10`):**
   - Enforced server-side per normalized login identifier. Counting and lock transitions are serialized in the same transaction; successful login clears failures, and an expired lock starts a new consecutive-failure cycle. The counting window is this consecutive-failure cycle; institutional security parameters remain pending before the pilot.
   - Configurable via environment (`AUTH_MAX_FAILED_ATTEMPTS`, default proposed `5`; `AUTH_LOCKOUT_DURATION_SECONDS`, default proposed `900` / 15 minutes). These numeric values are configurable proposals under `LAC-10`, not hardcoded institutional policy.
-  - When locked, login returns `429 RATE_LIMITED` with `Retry-After` header in seconds.
+  - When locked, login returns `429 RATE_LIMITED` with `Retry-After` in seconds. The browser displays a positive integer delay in Portuguese. Invalid or missing delays use neutral service feedback.
 
 ## 4. Session Lifecycle and Transport (`RNF-SEG-03`, `RF-ACS-06`, `OP-09`)
 
