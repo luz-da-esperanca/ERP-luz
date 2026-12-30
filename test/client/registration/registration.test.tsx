@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { App } from '../../../src/client/app.tsx';
 import type { AuthProfile, AuthService, AuthSession } from '../../../src/client/auth/auth-state.ts';
@@ -242,8 +242,10 @@ it('reveals and highlights the rejected complementary field without clearing val
   fireEvent.click(screen.getByText('Cadastrar pessoa'));
   expect((await screen.findByRole('alert')).textContent).toContain('Confira o telefone.');
   expect(screen.getByDisplayValue('Ana')).toBeDefined();
-  expect(phone.closest('details')?.open).toBe(true);
-  expectAccessibleError(phone);
+  await waitFor(() => {
+    expect(phone.closest('details')?.open).toBe(true);
+    expectAccessibleError(phone);
+  });
   expect(screen.getByLabelText('Nascimento (opcional)').getAttribute('aria-invalid')).toBe('true');
 });
 
