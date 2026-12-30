@@ -38,7 +38,7 @@ function RegistrationDetail({ label, children }: { label: string; children: stri
 function FamilyOverview({ family, members, load, details, showPerson }: {
   details: PersonDetails | null;
   showPerson: (id: string) => void;
-  family: Family; members: Page<Member> | null; load: (page: number) => void;
+  family: Family; members: Page<Member>; load: (page: number) => void;
 }) {
   return <section>
     <span className="registration-number">{family.number}</span>
@@ -52,38 +52,39 @@ function FamilyOverview({ family, members, load, details, showPerson }: {
       <RegistrationDetail label="Telefone">{family.phone ?? 'Não informado'}</RegistrationDetail>
     </dl>
     <h3>Pessoas vinculadas</h3>
-    {members && <>
-      {!members.items.length && <p>Nenhuma pessoa vinculada.</p>}
-      {members.items.map((member) => <article key={member.id}>
-        <strong>{member.name}</strong>
-        {member.links.map((link) => <p key={link.id}>
-          {link.kinship && link.kinship + ' · '}Desde {localDate(link.start)}{link.end && ' até ' + localDate(link.end)}
-        </p>)}
-        <button type="button" aria-label={'Ver dados de ' + member.name} onClick={() => showPerson(member.id)}>
-          Ver dados
-        </button>
-        {details?.id === member.id && <div>
-          <p>{birthLabel(details.birthDate)}</p>
-          <dl className="registration-info">
-            <RegistrationDetail label="Telefone">{details.phone ?? 'Não informado'}</RegistrationDetail>
-            <RegistrationDetail label="Sexo">{details.sex ?? 'Não informado'}</RegistrationDetail>
-            <RegistrationDetail label="RG">{details.documentId ?? 'Não informado'}</RegistrationDetail>
-            <RegistrationDetail label="Ocupação">{details.occupation ?? 'Não informada'}</RegistrationDetail>
-            <RegistrationDetail label="Escolaridade">{details.educationLevel ?? 'Não informada'}</RegistrationDetail>
-          </dl>
-        </div>}
-      </article>)}
-      <Pagination {...members} load={load} />
-    </>}
+    {!members.items.length && <p>Nenhuma pessoa vinculada.</p>}
+    {members.items.map((member) => <article key={member.id}>
+      <strong>{member.name}</strong>
+      {member.links.map((link) => <p key={link.id}>
+        {link.kinship && link.kinship + ' · '}Desde {localDate(link.start)}{link.end && ' até ' + localDate(link.end)}
+      </p>)}
+      <button type="button" aria-label={'Ver dados de ' + member.name} onClick={() => showPerson(member.id)}>
+        Ver dados
+      </button>
+      {details?.id === member.id && <div>
+        <p>{birthLabel(details.birthDate)}</p>
+        <dl className="registration-info">
+          <RegistrationDetail label="Telefone">{details.phone ?? 'Não informado'}</RegistrationDetail>
+          <RegistrationDetail label="Sexo">{details.sex ?? 'Não informado'}</RegistrationDetail>
+          <RegistrationDetail label="RG">{details.documentId ?? 'Não informado'}</RegistrationDetail>
+          <RegistrationDetail label="Ocupação">{details.occupation ?? 'Não informada'}</RegistrationDetail>
+          <RegistrationDetail label="Escolaridade">{details.educationLevel ?? 'Não informada'}</RegistrationDetail>
+        </dl>
+      </div>}
+    </article>)}
+    <Pagination {...members} load={load} />
   </section>;
 }
 
+type RegistrationScreen =
+  | { kind: 'search' }
+  | { kind: 'family' }
+  | { kind: 'person'; family: Family; members: Page<Member> };
+
 export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Props) {
-  const [screen, setScreen] = useState<'search' | 'family' | 'person'>('search');
-  const [family, setFamily] = useState<Family | null>(null);
+  const [screen, setScreen] = useState<RegistrationScreen>({ kind: 'search' });
   const [results, setResults] = useState<Page<Family> | null>(null);
   const [term, setTerm] = useState('');
-  const [members, setMembers] = useState<Page<Member> | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | FieldError>('');
   const fieldsetRef = useFieldErrors(typeof error === 'string' ? undefined : error.fields);
@@ -116,8 +117,7 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
     }
   }
 
-  function switchScreen(next: 'search' | 'family' | 'person') {
-    setFamily(null);
+  function switchScreen(next: RegistrationScreen) {
     setDetails(null);
     setScreen(next);
     setResults(null);
@@ -136,26 +136,22 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
   function selectFamily(selected: Family) {
     void run(async () => {
       const people = await listMembers(selected.id, 1);
-      switchScreen('person');
-      setFamily(selected);
-      setMembers(people);
+      switchScreen({ kind: 'person', family: selected, members: people });
     });
   }
 
   async function showConfirmation(saved: SavedRegistration) {
     if (!isMounted.current) return;
     if (saved.kind === 'family') {
-      switchScreen('person');
-      setFamily(saved.family);
-      setMembers({ items: [], page: 1, totalPages: 0 });
+      switchScreen({ kind: 'person', family: saved.family, members: { items: [], page: 1, totalPages: 0 } });
       setNotice({ message: 'Família cadastrada.' });
       return;
     }
-    if (!family) return;
+    if (screen.kind !== 'person') return;
     setNotice({ message: 'Cadastro de ' + saved.name + ' concluído.', birth: birthLabel(saved.birthDate) });
     setDetails(null);
     try {
-      setMembers(await listMembers(family.id, 1));
+      setScreen({ ...screen, members: await listMembers(screen.family.id, 1) });
     } catch (failure) {
       if (failure instanceof RegistrationError && [401, 403].includes(failure.status)) throw failure;
       setError('O cadastro foi salvo. Volte à consulta para atualizar a lista.');
@@ -168,7 +164,7 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
       <button type="button" onClick={onExit} disabled={busy}>Área inicial</button>
     </header>
     <fieldset ref={fieldsetRef} disabled={busy}>
-      {screen === 'search' ? <section>
+      {screen.kind === 'search' ? <section>
         <h2>Consultar família</h2>
         <form onSubmit={(event) => {
           event.preventDefault();
@@ -180,7 +176,7 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
             placeholder="FAM-000001" data-limit={REGISTRATION_TEXT_LIMIT} /></label>
           <div className="registration-actions">
             <button type="submit">Buscar</button>
-            <button type="button" onClick={() => switchScreen('family')}>Nova família</button>
+            <button type="button" onClick={() => switchScreen({ kind: 'family' })}>Nova família</button>
           </div>
         </form>
         {results && <>
@@ -190,12 +186,12 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
           <Pagination {...results} load={(page) => search(term, page)} />
         </>}
       </section> : <>
-        {screen === 'person' && family && <FamilyOverview family={family} members={members} details={details}
+        {screen.kind === 'person' && <FamilyOverview family={screen.family} members={screen.members} details={details}
           showPerson={(id) => void run(async () => setDetails(await getPerson(id)))}
-          load={(page) => void run(async () => setMembers(await listMembers(family.id, page)))} />}
-        <RegistrationForm key={screen} family={family} csrfToken={csrfToken} run={(action) => run(action, 'save')}
+          load={(page) => void run(async () => setScreen({ ...screen, members: await listMembers(screen.family.id, page) }))} />}
+        <RegistrationForm key={screen.kind} family={screen.kind === 'person' ? screen.family : null} csrfToken={csrfToken} run={(action) => run(action, 'save')}
           onInvalid={(failure) => { setNotice(null); setError(failure); }}
-          onSaved={showConfirmation} onCancel={() => switchScreen('search')} />
+          onSaved={showConfirmation} onCancel={() => switchScreen({ kind: 'search' })} />
       </>}
     </fieldset>
     {busy && <p role="status">Aguarde…</p>}
