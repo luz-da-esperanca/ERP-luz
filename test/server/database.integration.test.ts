@@ -1,3 +1,4 @@
+import { computePayloadDigest } from '../../src/modules/shared/audit-and-idempotency.ts';
 import { PrismaAuditTrail, PrismaIdempotencyStore } from '../../src/modules/shared/prisma-audit-and-idempotency.ts';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
@@ -125,16 +126,30 @@ it('integrates CLI provisioning, the published HTTP contracts, authorization, pr
   expect((await app.inject(createProject)).json()).toEqual(project.json());
   const institutes = await app.inject({ method: 'GET', url: '/api/v1/institutes', headers: coordinatorHeaders });
   const instituteIds = institutes.json().items.slice(0, 2).map((institute: { id: string }) => institute.id);
-  const update = await app.inject({ method: 'PATCH', url: `/api/v1/projects/${project.json().id as string}`,
+  const edit = { method: 'PATCH' as const, url: `/api/v1/projects/${project.json().id as string}`,
     headers: { ...coordinatorHeaders, 'idempotency-key': randomUUID() },
-    payload: { version: 1, instituteIds, reason: 'Associate approved existing institutes.', factDate: '2026-10-02' } });
+    payload: { version: 1, instituteIds, name: '  ' + projectName + '  ', description: '  ',
+      reason: 'Associate approved existing institutes.', factDate: '2026-10-02' } };
+  const update = await app.inject(edit);
   expect(update.statusCode).toBe(200);
   expect(update.json().institutes).toHaveLength(2);
-  const closed = await app.inject({ method: 'POST', url: `/api/v1/projects/${project.json().id as string}/close`,
+  const normalized = await app.inject({ ...edit, payload: { ...edit.payload, name: projectName, description: null } });
+  expect(normalized.json()).toEqual(update.json());
+  const changed = await app.inject({ ...edit, payload: { ...edit.payload, name: 'Other name' } });
+  expect(changed.json().code).toBe('IDEMPOTENCY_CONFLICT');
+  const close = { method: 'POST' as const, url: `/api/v1/projects/${project.json().id as string}/close`,
     headers: { ...coordinatorHeaders, 'idempotency-key': randomUUID() },
-    payload: { version: 2, endDate: '2026-12-01', reason: 'Close the synthetic project.', factDate: '2026-10-03' } });
+    payload: { version: 2, endDate: '2026-12-01', reason: 'Close the synthetic project.', factDate: '2026-10-03' } };
+  const closed = await app.inject(close);
   expect(closed.statusCode).toBe(200);
   expect(closed.json()).toMatchObject({ status: 'CLOSED', version: 3 });
+  expect((await app.inject(close)).json()).toEqual(closed.json());
+  const secondClose = await app.inject({
+    ...close, headers: { ...coordinatorHeaders, 'idempotency-key': randomUUID() },
+    payload: { ...close.payload, version: 3, endDate: '2026-12-12' },
+  });
+  expect(secondClose.statusCode).toBe(422);
+  expect(secondClose.json().errors[0].code).toBe('PROJECT_CLOSED');
   const projectAudit = await database.client.auditEntryRecord.findMany({ where: { entityId: project.json().id as string }, orderBy: { recordedAt: 'asc' } });
   expect(projectAudit.map((entry) => entry.action)).toEqual(['CREATE', 'UPDATE', 'CLOSE']);
   expect(projectAudit.map((entry) => entry.factDate)).toEqual(['2026-10-01', '2026-10-02', '2026-10-03']);
@@ -428,4 +443,26 @@ it('rejects unknown persisted institute codes and audit actions', async () => {
   const audit = new PrismaAuditTrail(database.client);
   await expect.soft(repository.listInstitutes()).rejects.toThrow('Unknown institute code');
   await expect.soft(audit.listByEntity('PROJECT', id)).rejects.toThrow('Unknown audit action');
+});
+
+it('replays the original project edit for confirmations recorded before normalization', async () => {
+  const database = createDatabase(connectionString);
+  const actorId = randomUUID();
+  const operationId = randomUUID();
+  const projectId = randomUUID();
+  const persistence = createPrismaPersistence(database.client);
+  onTestFinished(async () => {
+    await database.client.operationConfirmation.deleteMany({ where: { actorId } });
+    await database.close();
+  });
+  const payload = { projectId, version: 1, name: '  Synthetic Project  ', reason: 'Rename', factDate: null };
+  const responseBody = { id: projectId, name: 'Synthetic Project', version: 2 };
+  await database.client.operationConfirmation.create({ data: {
+    operationType: 'UPDATE_PROJECT', actorId, operationId, payloadDigest: computePayloadDigest(payload),
+    statusCode: 200, responseBody, createdAt: new Date('2026-10-20T12:00:00Z'),
+  } });
+  const service = new ProjectsService({ repository: persistence.projectsRepository, transactions: persistence.projectTransactions });
+  const input = { actorId, operationId, projectId, version: 1, name: payload.name, reason: payload.reason };
+  await expect(service.updateProject(input)).resolves.toEqual(responseBody);
+  await expect(service.updateProject({ ...input, name: 'Different' })).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
 });

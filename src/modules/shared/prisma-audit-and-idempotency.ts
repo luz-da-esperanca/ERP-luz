@@ -1,6 +1,7 @@
 import { Prisma } from '../../server/generated/prisma/client.ts';
 import {
   computePayloadDigest,
+  matchesPayloadDigest,
   validateAndBuildAuditEntry,
   AUDIT_ACTIONS,
   type AuditEntry,
@@ -118,7 +119,8 @@ export class PrismaIdempotencyStore implements IdempotencyPort {
     });
 
     if (existing) {
-      if (existing.payloadDigest !== payloadDigest || !matchesSecret(existing.secretHash, request.secret)) {
+      const matchesPayload = matchesPayloadDigest(existing.payloadDigest, payloadDigest, request.legacyPayload);
+      if (!matchesPayload || !matchesSecret(existing.secretHash, request.secret)) {
         throw idempotencyConflictError();
       }
       return {

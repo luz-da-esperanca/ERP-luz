@@ -1,3 +1,4 @@
+import { requirePositiveIntegerVersion } from '../../shared/expected-version.ts';
 import { requireChangeReason } from '../../shared/change-reason.ts';
 import { buildPage, DEFAULT_PAGINATION, type Page, type Pagination } from '../../shared/pagination.ts';
 import type { MutationContext, TransactionRunner } from '../../shared/transactions.ts';
@@ -5,7 +6,6 @@ import {
   resourceNotFoundError,
   staleVersionError,
   validationFailedError,
-  type FieldValidationError,
 } from '../../shared/errors.ts';
 import {
   generateUuidV7,
@@ -16,7 +16,8 @@ import {
 } from '../../shared/identifiers-and-time.ts';
 import {
   validateCreateProjectFields,
-  validateInstituteIdsList,
+  normalizeProjectPatch,
+  validateProjectPatch,
   type InstituteView,
   type ProjectInstituteSummary,
   type ProjectRecord,
@@ -25,10 +26,9 @@ import {
 } from '../domain/project-types.ts';
 
 export interface ProjectFilter {
-    readonly status?: ProjectStatus;
-    readonly instituteId?: string;
-    readonly search?: string;
-
+  readonly status?: ProjectStatus;
+  readonly instituteId?: string;
+  readonly search?: string;
 }
 
 export interface ProjectsRepositoryPort {
@@ -170,160 +170,28 @@ export class ProjectsService {
     if (!isUuidV4OrV7(input.projectId)) {
       throw resourceNotFoundError('Projeto não encontrado.');
     }
-    const expectedVersion = this.requirePositiveIntegerVersion(input.version);
+    const expectedVersion = requirePositiveIntegerVersion(input.version);
     const reason = requireChangeReason(input.reason);
 
+    const { name, description, startDate, endDate, status, instituteIds } = input;
+    const rawPatch = { name, description, startDate, endDate, status, instituteIds };
+    const patch = normalizeProjectPatch(rawPatch);
+    const identity = { projectId: input.projectId, version: expectedVersion, reason, factDate: input.factDate ?? null };
     const result = await this.transactions(({ repository, auditTrail, idempotency }) => idempotency.execute({
       operationType: 'UPDATE_PROJECT',
       actorId: input.actorId,
       operationId: input.operationId,
-      payload: {
-        projectId: input.projectId,
-        version: expectedVersion,
-        name: input.name,
-        description: input.description,
-        startDate: input.startDate,
-        endDate: input.endDate,
-        status: input.status,
-        instituteIds: input.instituteIds,
-        reason,
-        factDate: input.factDate ?? null,
-      },
+      payload: { ...identity, ...patch },
+      legacyPayload: { ...identity, ...rawPatch },
       run: async () => {
-        const [institutes, current] = await Promise.all([
-          repository.listInstitutes(),
-          repository.findProjectById(input.projectId),
-        ]);
-        if (!current) {
-          throw resourceNotFoundError('Projeto não encontrado.');
-        }
-        if (current.version !== expectedVersion) {
-          throw staleVersionError();
-        }
-        if (current.status === 'CLOSED') {
-          throw validationFailedError([
-            {
-              field: 'status',
-              code: 'PROJECT_CLOSED',
-              message: 'Projetos encerrados não podem ser editados.',
-            },
-          ]);
-        }
-
-        const institutesById = this.buildInstituteMap(institutes);
-        const errors: FieldValidationError[] = [];
-
-        let nextName = current.name;
-        if (input.name !== undefined) {
-          const trimmed = typeof input.name === 'string' ? input.name.trim() : '';
-          if (trimmed.length < 3 || trimmed.length > 150) {
-            errors.push({
-              field: 'name',
-              code: 'INVALID_LENGTH',
-              message: 'O nome do projeto deve ter entre 3 e 150 caracteres.',
-            });
-          } else {
-            nextName = trimmed;
-          }
-        }
-
-        let nextDescription = current.description;
-        if (input.description !== undefined) {
-          if (input.description === null) {
-            nextDescription = null;
-          } else if (typeof input.description !== 'string') {
-            errors.push({
-              field: 'description',
-              code: 'INVALID_FORMAT',
-              message: 'A descrição do projeto deve ser um texto.',
-            });
-          } else {
-            const trimmed = input.description.trim();
-            if (trimmed.length > 1000) {
-              errors.push({
-                field: 'description',
-                code: 'INVALID_LENGTH',
-                message: 'A descrição do projeto deve ter no máximo 1000 caracteres.',
-              });
-            }
-            nextDescription = trimmed.length > 0 ? trimmed : null;
-          }
-        }
-
-        let nextStartDate = current.startDate;
-        if (input.startDate !== undefined) {
-          if (!isValidIsoCalendarDate(input.startDate)) {
-            errors.push({
-              field: 'startDate',
-              code: 'INVALID_FORMAT',
-              message: 'A data inicial deve ser uma data válida no formato AAAA-MM-DD.',
-            });
-          } else {
-            nextStartDate = input.startDate;
-          }
-        }
-
-        let nextEndDate = current.endDate;
-        if (input.endDate !== undefined) {
-          if (input.endDate === null) {
-            nextEndDate = null;
-          } else if (!isValidIsoCalendarDate(input.endDate)) {
-            errors.push({
-              field: 'endDate',
-              code: 'INVALID_FORMAT',
-              message: 'A data final deve ser uma data válida no formato AAAA-MM-DD.',
-            });
-          } else {
-            nextEndDate = input.endDate;
-          }
-        }
-
-        if (
-          isValidIsoCalendarDate(nextStartDate) &&
-          nextEndDate !== null &&
-          isValidIsoCalendarDate(nextEndDate) &&
-          !isValidPeriod(nextStartDate, nextEndDate)
-        ) {
-          errors.push({
-            field: 'endDate',
-            code: 'INVALID_PERIOD',
-            message: 'A data final deve ser posterior à data inicial.',
-          });
-        }
-
-        let nextStatus: ProjectStatus = current.status;
-        if (input.status !== undefined) {
-          if (input.status !== 'PLANNED' && input.status !== 'ACTIVE') {
-            errors.push({
-              field: 'status',
-              code: 'INVALID_ENUM',
-              message: 'Use o endpoint de encerramento para encerrar um projeto.',
-            });
-          } else {
-            nextStatus = input.status;
-          }
-        }
-
-        const nextInstituteIds =
-          input.instituteIds !== undefined
-            ? validateInstituteIdsList(input.instituteIds, institutesById, errors)
-            : current.instituteIds;
-
-        if (errors.length > 0) {
-          throw validationFailedError(errors);
-        }
-
-        const nowIso = this.clock().toISOString();
+        const current = await repository.findProjectById(input.projectId);
+        requireEditableProject(current, expectedVersion);
+        const institutesById = this.buildInstituteMap(await repository.listInstitutes());
         const updatedRecord: ProjectRecord = {
           ...current,
-          name: nextName,
-          description: nextDescription,
-          startDate: nextStartDate,
-          endDate: nextEndDate,
-          status: nextStatus,
-          instituteIds: nextInstituteIds,
+          ...validateProjectPatch(current, patch, institutesById),
           version: current.version + 1,
-          updatedAt: nowIso,
+          updatedAt: this.clock().toISOString(),
         };
 
         const saved = await repository.updateProject(updatedRecord, expectedVersion);
@@ -366,7 +234,7 @@ export class ProjectsService {
     if (!isUuidV4OrV7(input.projectId)) {
       throw resourceNotFoundError('Projeto não encontrado.');
     }
-    const expectedVersion = this.requirePositiveIntegerVersion(input.version);
+    const expectedVersion = requirePositiveIntegerVersion(input.version);
     const reason = requireChangeReason(input.reason);
 
     const result = await this.transactions(({ repository, auditTrail, idempotency }) => idempotency.execute({
@@ -381,18 +249,9 @@ export class ProjectsService {
         factDate: input.factDate ?? null,
       },
       run: async () => {
-        const [institutes, current] = await Promise.all([
-          repository.listInstitutes(),
-          repository.findProjectById(input.projectId),
-        ]);
-        if (!current) {
-          throw resourceNotFoundError('Projeto não encontrado.');
-        }
-        if (current.version !== expectedVersion) {
-          throw staleVersionError();
-        }
-
-        const institutesById = this.buildInstituteMap(institutes);
+        const current = await repository.findProjectById(input.projectId);
+        requireEditableProject(current, expectedVersion);
+        const institutesById = this.buildInstituteMap(await repository.listInstitutes());
         let nextEndDate = current.endDate;
         if (input.endDate !== undefined && input.endDate !== null) {
           if (!isValidIsoCalendarDate(input.endDate)) {
@@ -421,7 +280,7 @@ export class ProjectsService {
           ...current,
           status: 'CLOSED',
           endDate: nextEndDate,
-          closedAt: current.closedAt ?? nowIso,
+          closedAt: nowIso,
           version: current.version + 1,
           updatedAt: nowIso,
         };
@@ -493,18 +352,22 @@ export class ProjectsService {
       closedAt: record.closedAt,
     };
   }
+}
 
-  private requirePositiveIntegerVersion(version: unknown): number {
-    if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
-      throw validationFailedError([
-        {
-          field: 'version',
-          code: 'INVALID_FORMAT',
-          message: 'A versão do registro é obrigatória e deve ser um número inteiro positivo.',
-        },
-      ]);
-    }
-    return version;
+function requireEditableProject(current: ProjectRecord | null, expectedVersion: number): asserts current is ProjectRecord {
+  if (!current) {
+    throw resourceNotFoundError('Projeto não encontrado.');
   }
-
+  if (current.version !== expectedVersion) {
+    throw staleVersionError();
+  }
+  if (current.status === 'CLOSED') {
+    throw validationFailedError([
+      {
+        field: 'status',
+        code: 'PROJECT_CLOSED',
+        message: 'Projetos encerrados não podem ser editados.',
+      },
+    ]);
+  }
 }

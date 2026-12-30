@@ -1,4 +1,4 @@
-import { computePayloadDigest, validateAndBuildAuditEntry, type AuditEntry, type AuditRecordInput, type AuditTrailPort, type IdempotencyPort, type IdempotentExecutionRequest, type IdempotentExecutionResult } from '../audit-and-idempotency.ts';
+import { computePayloadDigest, matchesPayloadDigest, validateAndBuildAuditEntry, type AuditEntry, type AuditRecordInput, type AuditTrailPort, type IdempotencyPort, type IdempotentExecutionRequest, type IdempotentExecutionResult } from '../audit-and-idempotency.ts';
 import { invalidRequestError, idempotencyConflictError } from '../errors.ts';
 import { isUuidV4OrV7 } from '../identifiers-and-time.ts';
 import { hashPassword, matchesSecret } from './secret-hasher.ts';
@@ -72,13 +72,14 @@ export class InMemoryIdempotencyStore implements IdempotencyPort {
       const existing = this.records.get(compositeKey);
 
       if (existing) {
-        if (existing.payloadDigest !== payloadDigest || !matchesSecret(existing.secretHash, request.secret)) {
+        const matchesPayload = matchesPayloadDigest(existing.payloadDigest, payloadDigest, request.legacyPayload);
+        if (!matchesPayload || !matchesSecret(existing.secretHash, request.secret)) {
           throw idempotencyConflictError();
         }
         return {
           statusCode: existing.statusCode,
           // The matching operation scope/digest binds this stored result to its original response contract; persistence erases T.
-        body: existing.body as T,
+          body: existing.body as T,
           replayed: true,
         };
       }

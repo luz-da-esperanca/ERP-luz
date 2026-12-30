@@ -104,6 +104,8 @@ export interface IdempotentExecutionRequest<T> {
   readonly actorId: string;
   readonly operationId: string;
   readonly payload: unknown;
+  /** Exact previous serialization for replay only. New confirmations always use payload. */
+  readonly legacyPayload?: unknown;
   readonly run: () => Promise<{ readonly statusCode: number; readonly body: T }>;
 }
 
@@ -138,6 +140,10 @@ function canonicalizeValue(value: unknown): unknown {
 export function computePayloadDigest(payload: unknown): string {
   const canonicalJson = JSON.stringify(canonicalizeValue(payload ?? null));
   return createHash('sha256').update(canonicalJson).digest('hex');
+}
+
+export function matchesPayloadDigest(stored: string, current: string, legacyPayload?: unknown): boolean {
+  return stored === current || (legacyPayload !== undefined && stored === computePayloadDigest(legacyPayload));
 }
 
 export function requireIdempotencyKey(headerValue: string | readonly string[] | undefined): string {
