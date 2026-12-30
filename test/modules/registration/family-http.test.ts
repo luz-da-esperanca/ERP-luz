@@ -151,3 +151,22 @@ it('preserves full family access when a coordinator also records attendance', as
   expect(detail.statusCode).toBe(200);
   expect(detail.json()).toEqual(family);
 });
+
+it('rejects null characters in stored text and search filters before writing any records', async () => {
+  const { app, headers, create } = await setup(['COORDINATOR']);
+  const family = await create({ name: 'Test\0Family' });
+  const project = await app.inject({
+    method: 'POST', url: '/api/v1/projects', headers: { ...headers, 'idempotency-key': randomUUID() },
+    payload: { name: 'Test\0Project', startDate: '2026-10-01' },
+  });
+  for (const response of [family, project]) {
+    expect.soft(response.statusCode).toBe(422);
+    expect.soft(response.json().errors).toEqual([expect.objectContaining({ field: 'name', code: 'INVALID_FORMAT' })]);
+  }
+  for (const collection of ['families', 'projects']) {
+    const url = '/api/v1/' + collection;
+    const query = await app.inject({ url: url + '?search=Test%00', headers });
+    expect.soft(query.statusCode).toBe(400);
+    expect.soft((await app.inject({ url, headers })).json().totalItems).toBe(0);
+  }
+});

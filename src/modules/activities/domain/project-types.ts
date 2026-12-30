@@ -1,3 +1,4 @@
+import { rejectNullCharacters } from '../../shared/text-validation.ts';
 import { validationFailedError, type FieldValidationError } from '../../shared/errors.ts';
 import {
   isUuidV4OrV7,
@@ -173,6 +174,7 @@ export function validateCreateProjectFields(
 } {
   const errors: FieldValidationError[] = [];
 
+  rejectNullCharacters({ name: input.name, description: input.description });
   const name = typeof input.name === 'string' ? input.name.trim() : '';
   if (name.length < 3 || name.length > 150) {
     errors.push({
