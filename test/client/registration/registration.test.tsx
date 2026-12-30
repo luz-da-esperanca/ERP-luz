@@ -3,6 +3,12 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { App } from '../../../src/client/app.tsx';
 import type { AuthProfile, AuthService, AuthSession } from '../../../src/client/auth/auth-state.ts';
 
+const UUID_V4 = '0199a1b2-7c8a-4def-8123-456789abcdef';
+const family = {
+  id: '0199a1b2-7c8a-7def-8123-456789abcdef', number: 'FAM-000001', name: null, createdAt: '2026-12-28T12:00:00.000Z',
+  address: null, neighborhood: null, postalCode: null, phone: null, locationType: null,
+};
+
 function openRegistration(profile: AuthProfile = 'SOCIAL_ASSISTANCE') {
   const authService: AuthService = {
     getSession: async () => ({
@@ -55,10 +61,6 @@ it('keeps one key for a lost confirmation and the same submitted data', async ()
 });
 
 it('keeps the confirmation visible if the following member lookup fails', async () => {
-  const family = {
-    id: '0199a1b2-7c8a-7def-8123-456789abcdef', number: 'FAM-000001', name: 'Test',
-    address: null, neighborhood: null, postalCode: null, phone: null, locationType: null,
-  };
   vi.stubGlobal('fetch', async (path: string) => {
     if (path.endsWith('/families')) return Response.json(family, { status: 201 });
     if (path.endsWith('/persons')) return Response.json({ name: 'Ana', birthDate: null }, { status: 201 });
@@ -140,10 +142,7 @@ it.each(['same', 'different', 'revoked', 'expired'])(
 );
 
 it('does not submit a partially entered birth date as an unknown date', async () => {
-  const fetch = vi.fn(async () => Response.json({
-    id: '0199a1b2-7c8a-7def-8123-456789abcdef', number: 'FAM-000001', name: 'Test',
-    address: null, neighborhood: null, postalCode: null, phone: null, locationType: null,
-  }, { status: 201 }));
+  const fetch = vi.fn(async () => Response.json(family, { status: 201 }));
   vi.stubGlobal('fetch', fetch);
   openRegistration();
   fireEvent.click(await screen.findByText('Nova família'));
@@ -158,10 +157,7 @@ it('does not submit a partially entered birth date as an unknown date', async ()
 });
 
 it('shows the complementary field limits and rejects oversized values without silently truncating them', async () => {
-  const fetch = vi.fn(async () => Response.json({
-    id: '0199a1b2-7c8a-7def-8123-456789abcdef', number: 'FAM-000001', name: 'Test',
-    address: null, neighborhood: null, postalCode: null, phone: null, locationType: null,
-  }, { status: 201 }));
+  const fetch = vi.fn(async () => Response.json(family, { status: 201 }));
   vi.stubGlobal('fetch', fetch);
   openRegistration();
   fireEvent.click(await screen.findByText('Nova família'));
@@ -176,4 +172,29 @@ it('shows the complementary field limits and rejects oversized values without si
     expect(screen.getByDisplayValue('x'.repeat(151))).toBe(input);
     fireEvent.change(input, { target: { value: '' } });
   }
+});
+
+it.each([
+  { id: UUID_V4 }, { id: '' }, { number: '' }, { locationType: 'UNKNOWN' },
+  { createdAt: undefined }, { createdAt: 'invalid' },
+  { number: 'FAM-000000' }, { number: 'FAM-0000001' }, { number: 'FAM-9223372036854775808' },
+])('does not open a person form for an invalid family confirmation %o', async (invalid) => {
+  vi.stubGlobal('fetch', async () => Response.json({ ...family, name: 'Test', ...invalid }, { status: 201 }));
+  openRegistration();
+  fireEvent.click(await screen.findByText('Nova família'));
+  fireEvent.change(screen.getByLabelText('Nome da família'), { target: { value: 'Test' } });
+  fireEvent.click(screen.getByText('Salvar família'));
+  await screen.findByRole('main', { busy: false });
+  expect(screen.getByRole('alert').textContent).toContain('Não foi possível confirmar');
+  expect(screen.getByDisplayValue('Test')).toBeDefined();
+  expect(screen.queryByText('Vincular pessoa')).toBeNull();
+});
+
+it.each(['FAM-1000000', 'FAM-9223372036854775807'])('accepts the canonical family number %s', async (number) => {
+  vi.stubGlobal('fetch', async () => Response.json({ ...family, number }, { status: 201 }));
+  openRegistration();
+  fireEvent.click(await screen.findByText('Nova família'));
+  fireEvent.click(screen.getByText('Salvar família'));
+  await screen.findByText('Família cadastrada.');
+  expect(screen.getByText(number)).toBeDefined();
 });

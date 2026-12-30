@@ -3,7 +3,7 @@ import type { NewPerson } from '../domain/person.ts';
 import { DEFAULT_PAGINATION, type Pagination } from '../../shared/pagination.ts';
 import type { FamilyFilter, NewFamily, PersonFilter, RegistrationRepositoryPort } from '../application/registration-service.ts';
 import { normalizeFamilyFilter } from '../application/registration-service.ts';
-import type { FamilyRecord } from '../domain/family-types.ts';
+import { formatFamilyNumber, type FamilyRecord } from '../domain/family-types.ts';
 
 export class InMemoryRegistrationRepository implements RegistrationRepositoryPort {
   private families = new Map<string, FamilyRecord>();
@@ -39,7 +39,7 @@ export class InMemoryRegistrationRepository implements RegistrationRepositoryPor
     this.numberSequence += 1n;
     const saved: FamilyRecord = {
       ...record,
-      number: `FAM-${this.numberSequence.toString().padStart(6, '0')}`,
+      number: formatFamilyNumber(this.numberSequence),
     };
     this.families.set(saved.id, structuredClone(saved));
     return saved;

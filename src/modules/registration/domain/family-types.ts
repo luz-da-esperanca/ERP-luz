@@ -1,14 +1,25 @@
-import { REGISTRATION_TEXT_LIMIT } from './registration-limits.ts';
+import { ADDRESS_MAX_LENGTH, NEIGHBORHOOD_MAX_LENGTH, REGISTRATION_TEXT_LIMIT } from './registration-limits.ts';
 import { readOptionalText, readPhone } from './registration-fields.ts';
 import { validationFailedError, type FieldValidationError } from '../../shared/errors.ts';
 
 const FAMILY_LOCATION_TYPES = ['URBAN', 'RURAL'] as const;
 export type FamilyLocationType = typeof FAMILY_LOCATION_TYPES[number];
 
-const ADDRESS_MAX_LENGTH = 200;
-const NEIGHBORHOOD_MAX_LENGTH = 100;
 const POSTAL_CODE_LENGTH = 8;
 const POSTAL_CODE_PATTERN = /^\d{5}-?\d{3}$/;
+
+const MAX_FAMILY_SEQUENCE = 9_223_372_036_854_775_807n;
+
+export function formatFamilyNumber(sequence: bigint) {
+  return 'FAM-' + sequence.toString().padStart(6, '0');
+}
+
+export function isCanonicalFamilyNumber(value: string) {
+  const digits = /^FAM-(\d{6,19})$/.exec(value)?.[1];
+  if (!digits) return false;
+  const sequence = BigInt(digits);
+  return sequence > 0n && sequence <= MAX_FAMILY_SEQUENCE && formatFamilyNumber(sequence) === value;
+}
 
 export interface FamilyFields {
   readonly name: string | null;

@@ -1,3 +1,6 @@
+import { isCanonicalFamilyNumber } from '../../../modules/registration/domain/family-types.ts';
+import { isUuidV7, isValidIsoCalendarDate } from '../../../modules/shared/identifier-and-date-validation.ts';
+
 export class RegistrationError extends Error {
   readonly status: number;
   readonly code: string | undefined;
@@ -22,12 +25,26 @@ function nullable(value: unknown) {
   return value === null ? null : text(value);
 }
 
+function entityId(value: unknown) {
+  if (!isUuidV7(value)) throw new Error('Expected a UUIDv7 entity identifier.');
+  return value;
+}
+
 function readFamily(value: unknown) {
   const row = record(value);
+  const number = text(row.number);
+  const createdAt = text(row.createdAt);
+  if (!isValidIsoCalendarDate(createdAt.split('T')[0]) || !createdAt.includes('T') || !Number.isFinite(Date.parse(createdAt))) {
+    throw new Error('Invalid family creation timestamp.');
+  }
+  if (!isCanonicalFamilyNumber(number) ||
+      (row.locationType !== null && row.locationType !== 'URBAN' && row.locationType !== 'RURAL')) {
+    throw new Error('Invalid family response.');
+  }
   return {
-    id: text(row.id), number: text(row.number), name: nullable(row.name), address: nullable(row.address),
+    id: entityId(row.id), number, name: nullable(row.name), address: nullable(row.address),
     neighborhood: nullable(row.neighborhood), postalCode: nullable(row.postalCode), phone: nullable(row.phone),
-    locationType: nullable(row.locationType),
+    locationType: row.locationType,
   };
 }
 
