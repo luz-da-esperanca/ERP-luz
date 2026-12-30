@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { App } from '../../../src/client/app.tsx';
 import { createHttpAuthService } from '../../../src/client/auth/http-auth-service.ts';
@@ -54,6 +54,8 @@ it('registers a family and person through the protected UI and recovers the link
   await click('Nova família');
   change('Nome da família', 'Família Exemplo');
   change('Endereço', 'Rua Exemplo, 10');
+  change('Telefone', '(92) 90000-0000');
+  change('CEP', '69000000');
   await click('Salvar família');
   await screen.findByRole('alert');
   change('Nome da família', 'Família Exemplo ');
@@ -82,10 +84,16 @@ it('registers a family and person through the protected UI and recovers the link
   await click('Buscar');
   await click('FAM-000001 · Família Exemplo');
   await screen.findByText(/Rua Exemplo, 10/);
+  expect(screen.getByText('69000-000')).toBeDefined();
+  expect(screen.getByText('(92) 90000-0000')).toBeDefined();
+  expect(screen.getByRole('definition', { name: 'Bairro' }).textContent).toBe('Não informado');
+  expect(screen.getByRole('definition', { name: 'Localização' }).textContent).toBe('Não informada');
   await screen.findByText('Ana Teste');
   await screen.findByText(/01\/10\/2025/);
   await click('Ver dados de Ana Teste');
   await screen.findByText('Nascimento desconhecido');
+  const member = within(screen.getByRole('article'));
+  expect(member.getByRole('definition', { name: 'Ocupação' }).textContent).toBe('Não informada');
   change('Nome completo', 'Outra pessoa');
   change('CPF', '01234567890');
   change('Início do vínculo', '01/10/2025');
@@ -98,4 +106,22 @@ it('registers a family and person through the protected UI and recovers the link
   await click('Ver dados de Ana Teste');
   await screen.findByRole('main', { busy: false });
   expect(screen.getByLabelText('CPF').hasAttribute('aria-invalid')).toBe(false);
+  change('CPF', '123.456.789-09');
+  change('Nascimento (opcional)', '12/04/1990');
+  fireEvent.click(screen.getByText('Dados complementares'));
+  change('Parentesco', 'Irmã');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Telefone' }), { target: { value: '(92) 90000-0001' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Ocupação' }), { target: { value: 'Artesã' } });
+  await click('Cadastrar pessoa');
+  await screen.findByText('Cadastro de Outra pessoa concluído.');
+  await screen.findByText('Outra pessoa');
+  await click('Voltar à consulta');
+  change('Número ou nome da família', 'Exemplo');
+  await click('Buscar');
+  await click('FAM-000001 · Família Exemplo');
+  await screen.findByText(/Irmã.*01\/10\/2025/);
+  await click('Ver dados de Outra pessoa');
+  await screen.findByText('Nascimento em 12/04/1990');
+  expect(screen.getByText('Artesã')).toBeDefined();
+  expect(screen.getByText('(92) 90000-0001')).toBeDefined();
 }, 45_000);

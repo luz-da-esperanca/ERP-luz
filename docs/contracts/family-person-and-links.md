@@ -27,7 +27,7 @@ The form accepts civil dates as `dd/mm/yyyy` or eight digits in day-month-year o
 
 Before selecting a newly created family, the client checks its UUIDv7, canonical family number, creation timestamp and all six normalized fields. Before clearing a person draft, it verifies the person and link identifiers, selected family, link start, open end, normalized kinship, name and birth information. Operation keys still accept UUIDv4 or UUIDv7. The client displays a CPF conflict only for person creation.
 
-The [registration integration test](../../test/modules/registration/registration-ui.integration.test.ts) exercises React in jsdom through an HTTP listener and a disposable PostgreSQL database. It reopens registration, searches by family number and reads the stored family, person, unknown birth date and initial link.
+The [registration integration test](../../test/modules/registration/registration-ui.integration.test.ts) exercises React in jsdom through an HTTP listener and a disposable PostgreSQL database. It reopens registration, searches by family number and name, and reads the stored address, contacts, people, known and unknown birth dates, and links. It also covers a lost response and correction of a duplicate CPF.
 
 ## 3. Domain rules and the pending `LAC-02` state
 

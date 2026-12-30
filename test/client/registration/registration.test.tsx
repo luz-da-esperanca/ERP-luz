@@ -275,6 +275,45 @@ it.each([
   expect(keys[1]).toBe(keys[0]);
 });
 
+it.each([401, 403])('ignores a late %i after leaving registration during a save', async (status) => {
+  let respond: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => { respond = resolve; });
+  vi.stubGlobal('fetch', () => pending);
+  openRegistration();
+  fireEvent.click(await screen.findByText('Nova família'));
+  fireEvent.click(screen.getByText('Salvar família'));
+  expect(screen.getByRole('status').textContent).toContain('Aguarde');
+  window.history.pushState({}, '', '/hub');
+  fireEvent(window, new PopStateEvent('popstate'));
+  await screen.findByRole('heading', { name: 'Área inicial' });
+  await act(async () => respond(Response.json({}, { status })));
+  expect(window.location.pathname).toBe('/hub');
+});
+
+it.each([401, 403])('discards the person draft on a current %i during submission', async (status) => {
+  vi.stubGlobal('fetch', async (path: string) => path.endsWith('/families')
+    ? Response.json(family, { status: 201 }) : Response.json({}, { status }));
+  await startPersonRegistration();
+  fireEvent.click(screen.getByText('Cadastrar pessoa'));
+  await screen.findByText(status === 401 ? 'Entrar' : 'Acesso não permitido');
+  expect(screen.queryByDisplayValue('Ana')).toBeNull();
+});
+
+it('removes earlier family matches when the query changes and the next lookup fails', async () => {
+  const send = vi.fn().mockResolvedValueOnce(Response.json({ items: [{ ...family, name: 'Test' }], page: 1, totalPages: 1 }))
+    .mockRejectedValueOnce(new Error('Unavailable'));
+  vi.stubGlobal('fetch', send);
+  openRegistration();
+  fireEvent.click(await screen.findByText('Buscar'));
+  await screen.findByText('FAM-000001 · Test');
+  fireEvent.change(screen.getByLabelText('Número ou nome da família'), { target: { value: 'Outra' } });
+  fireEvent.click(screen.getByText('Buscar'));
+  await screen.findByRole('alert');
+  expect(screen.queryByText('FAM-000001 · Test')).toBeNull();
+  expect(screen.getByRole('alert').textContent).toContain('consulta');
+  expect(screen.getByDisplayValue('Outra')).toBeDefined();
+});
+
 it.each([
   { id: UUID_V4 }, { id: '' }, { number: '' }, { locationType: 'UNKNOWN' },
   { createdAt: undefined }, { createdAt: 'invalid' },
@@ -384,6 +423,22 @@ it('explains a duplicate family without blaming a CPF or discarding the draft', 
   expect(screen.getByDisplayValue('Exemplo')).toBeDefined();
 });
 
+it.each(['person', 'link'])('rejects a non-v7 %s identifier when loading family members', async (scope) => {
+  const member = {
+    name: person.name, id: scope === 'person' ? UUID_V4 : person.id,
+    familyLinks: [{ ...person.familyLink, id: scope === 'link' ? UUID_V4 : person.familyLink.id }],
+  };
+  vi.stubGlobal('fetch', async (path: string) => Response.json({
+    items: path.includes('families?') ? [family] : [member], page: 1, totalPages: 1,
+  }));
+  openRegistration();
+  fireEvent.click(await screen.findByText('Buscar'));
+  fireEvent.click(await screen.findByText(/FAM-000001/));
+  await screen.findByRole('main', { busy: false });
+  expect(screen.queryByText('Vincular pessoa')).toBeNull();
+  expect(screen.getByRole('alert').textContent).toContain('consulta');
+});
+
 it.each(['FAM-1000000', 'FAM-9223372036854775807'])('accepts the canonical family number %s', async (number) => {
   vi.stubGlobal('fetch', async () => Response.json({ ...family, number }, { status: 201 }));
   openRegistration();
@@ -411,4 +466,25 @@ it('displays pasted ISO dates in Brazilian order on blur and submission without 
   expect(send).toHaveBeenLastCalledWith('/api/v1/persons', expect.objectContaining({
     body: expect.stringContaining('"birthDate":"1990-04-12"'),
   }));
+});
+
+it('does not display details returned for another member', async () => {
+  const otherId = '0199a1b2-7c8a-7def-8123-456789abcde8';
+  const members = [person.id, otherId].map((id) => ({
+    id, name: id === person.id ? 'Ana' : 'Bia', familyLinks: [person.familyLink],
+  }));
+  vi.stubGlobal('fetch', async (path: string) => {
+    if (path.includes('families?')) return Response.json({ items: [family], page: 1, totalPages: 1 });
+    if (path.includes('persons?')) return Response.json({ items: members, page: 1, totalPages: 1 });
+    return Response.json({
+      id: otherId, birthDate: null, phone: null, sex: null, occupation: 'Artesã', documentId: null, educationLevel: null,
+    });
+  });
+  openRegistration();
+  fireEvent.click(await screen.findByText('Buscar'));
+  fireEvent.click(await screen.findByText(/FAM-000001/));
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver dados de Ana' }));
+  await screen.findByRole('main', { busy: false });
+  expect(screen.queryByText('Artesã')).toBeNull();
+  expect(screen.getByRole('alert').textContent).toContain('consulta');
 });

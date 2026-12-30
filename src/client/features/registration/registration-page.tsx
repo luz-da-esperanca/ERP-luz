@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   getPerson, listMembers, RegistrationError, searchFamilies, type SavedRegistration,
   type Family, type Member, type Page,
@@ -30,6 +30,11 @@ function birthLabel(date: string | null) {
   return date === null ? 'Nascimento desconhecido' : 'Nascimento em ' + localDate(date);
 }
 
+function RegistrationDetail({ label, children }: { label: string; children: string }) {
+  const labelId = useId();
+  return <div><dt id={labelId}>{label}</dt><dd aria-labelledby={labelId}>{children}</dd></div>;
+}
+
 function FamilyOverview({ family, members, load, details, showPerson }: {
   details: PersonDetails | null;
   showPerson: (id: string) => void;
@@ -38,9 +43,14 @@ function FamilyOverview({ family, members, load, details, showPerson }: {
   return <section>
     <span className="registration-number">{family.number}</span>
     <h2>{family.name ?? 'Família sem nome informado'}</h2>
-    <p>{[family.address, family.neighborhood, family.postalCode].filter(Boolean).join(' · ') || 'Endereço não informado'}</p>
-    {family.locationType && <p>{family.locationType === 'RURAL' ? 'Área rural' : 'Área urbana'}</p>}
-    <p>{family.phone ?? 'Telefone não informado'}</p>
+    <dl className="registration-info">
+      <RegistrationDetail label="Endereço">{family.address ?? 'Não informado'}</RegistrationDetail>
+      <RegistrationDetail label="Bairro">{family.neighborhood ?? 'Não informado'}</RegistrationDetail>
+      <RegistrationDetail label="CEP">{family.postalCode ?? 'Não informado'}</RegistrationDetail>
+      <RegistrationDetail label="Localização">{family.locationType === null ? 'Não informada'
+        : family.locationType === 'RURAL' ? 'Área rural' : 'Área urbana'}</RegistrationDetail>
+      <RegistrationDetail label="Telefone">{family.phone ?? 'Não informado'}</RegistrationDetail>
+    </dl>
     <h3>Pessoas vinculadas</h3>
     {members && <>
       {!members.items.length && <p>Nenhuma pessoa vinculada.</p>}
@@ -54,11 +64,13 @@ function FamilyOverview({ family, members, load, details, showPerson }: {
         </button>
         {details?.id === member.id && <div>
           <p>{birthLabel(details.birthDate)}</p>
-          {details.phone && <p>Telefone · {details.phone}</p>}
-          {details.sex && <p>Sexo · {details.sex}</p>}
-          {details.documentId && <p>RG · {details.documentId}</p>}
-          {details.occupation && <p>Ocupação · {details.occupation}</p>}
-          {details.educationLevel && <p>Escolaridade · {details.educationLevel}</p>}
+          <dl className="registration-info">
+            <RegistrationDetail label="Telefone">{details.phone ?? 'Não informado'}</RegistrationDetail>
+            <RegistrationDetail label="Sexo">{details.sex ?? 'Não informado'}</RegistrationDetail>
+            <RegistrationDetail label="RG">{details.documentId ?? 'Não informado'}</RegistrationDetail>
+            <RegistrationDetail label="Ocupação">{details.occupation ?? 'Não informada'}</RegistrationDetail>
+            <RegistrationDetail label="Escolaridade">{details.educationLevel ?? 'Não informada'}</RegistrationDetail>
+          </dl>
         </div>}
       </article>)}
       <Pagination {...members} load={load} />
@@ -78,7 +90,13 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
   const [notice, setNotice] = useState<{ message: string; birth?: string } | null>(null);
   const [details, setDetails] = useState<PersonDetails | null>(null);
 
-  async function run(action: () => Promise<void>) {
+  const isMounted = useRef(false);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => { isMounted.current = false; };
+  }, []);
+
+  async function run(action: () => Promise<void>, operation: 'read' | 'save' = 'read') {
     if (busy) return;
     setBusy(true);
     setError('');
@@ -86,10 +104,13 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
     try {
       await action();
     } catch (failure) {
+      if (!isMounted.current) return;
       if (failure instanceof RegistrationError && failure.status === 401) return onExpired();
       if (failure instanceof RegistrationError && failure.status === 403) return onDenied();
-      setError(failure instanceof RegistrationError && failure.status < 500 ? failure
-        : 'Não foi possível confirmar a operação. Tente novamente sem alterar os dados.');
+      const fallback = operation === 'read'
+        ? 'Não foi possível concluir a consulta. Tente novamente.'
+        : 'Não foi possível confirmar a operação. Tente novamente sem alterar os dados.';
+      setError(failure instanceof RegistrationError && failure.status < 500 ? failure : fallback);
     } finally {
       setBusy(false);
     }
@@ -106,6 +127,7 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
 
   function search(query: string, page: number) {
     void run(async () => {
+      setResults(null);
       setResults(await searchFamilies(query, page));
       setTerm(query);
     });
@@ -121,6 +143,7 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
   }
 
   async function showConfirmation(saved: SavedRegistration) {
+    if (!isMounted.current) return;
     if (saved.kind === 'family') {
       switchScreen('person');
       setFamily(saved.family);
@@ -153,7 +176,7 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
           if (!result.fields) return setError(result.error);
           search(String(result.fields.query).trim(), 1);
         }}>
-          <label>Número ou nome da família<input name="query"
+          <label>Número ou nome da família<input name="query" onChange={() => { setResults(null); setError(''); }}
             placeholder="FAM-000001" data-limit={REGISTRATION_TEXT_LIMIT} /></label>
           <div className="registration-actions">
             <button type="submit">Buscar</button>
@@ -170,7 +193,7 @@ export function RegistrationPage({ csrfToken, onExit, onExpired, onDenied }: Pro
         {screen === 'person' && family && <FamilyOverview family={family} members={members} details={details}
           showPerson={(id) => void run(async () => setDetails(await getPerson(id)))}
           load={(page) => void run(async () => setMembers(await listMembers(family.id, page)))} />}
-        <RegistrationForm key={screen} family={family} csrfToken={csrfToken} run={run}
+        <RegistrationForm key={screen} family={family} csrfToken={csrfToken} run={(action) => run(action, 'save')}
           onInvalid={(failure) => { setNotice(null); setError(failure); }}
           onSaved={showConfirmation} onCancel={() => switchScreen('search')} />
       </>}

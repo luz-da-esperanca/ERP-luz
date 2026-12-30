@@ -58,9 +58,9 @@ function readMember(value: unknown, familyId: string) {
   const links = row.familyLinks.map(record).filter((link) => link.familyId === familyId);
   if (!links.length) throw new Error('Missing family reference.');
   return {
-    id: text(row.id), name: text(row.name),
+    id: entityId(row.id), name: text(row.name),
     links: links.map((link) => ({
-      id: text(link.id), start: text(link.startDate), end: nullable(link.endDate), kinship: nullable(link.kinship),
+      id: entityId(link.id), start: text(link.startDate), end: nullable(link.endDate), kinship: nullable(link.kinship),
     })),
   };
 }
@@ -167,8 +167,9 @@ export async function saveRegistration(
 
 export async function getPerson(id: string) {
   const row = await request('persons/' + encodeURIComponent(id));
+  if (entityId(row.id) !== id) throw new Error('Unexpected person identifier.');
   return {
-    id: text(row.id), birthDate: nullable(row.birthDate), phone: nullable(row.phone),
+    id, birthDate: nullable(row.birthDate), phone: nullable(row.phone),
     occupation: nullable(row.occupation), educationLevel: nullable(row.educationLevel),
     documentId: nullable(row.documentId), sex: nullable(row.sex),
   };
