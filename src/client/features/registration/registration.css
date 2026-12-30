@@ -81,3 +81,13 @@
 .registration [role] { padding: .9rem 1rem; border-radius: .5rem; }
 .registration [role="alert"] { background: #fdf0ed; color: #7d1f14; }
 .registration [role="status"] { background: #e8f1e1; color: #29461d; }
+.registration [aria-invalid="true"] { border: 2px solid #a32e20; }
+
+.registration-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .75rem 1rem;
+}
+
+.registration-info dt { color: #45623e; font-size: .9rem; font-weight: 600; }
+.registration-info dd { margin: 0; }
