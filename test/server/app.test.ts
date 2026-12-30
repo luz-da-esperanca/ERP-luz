@@ -98,3 +98,15 @@ it('reports readiness only after the database check succeeds', async () => {
   expect(response.json()).toEqual({ status: 'ok' });
   expect(checkDatabase).toHaveBeenCalledOnce();
 });
+
+it('returns safe invalid request details for an unsupported media type', async () => {
+  const app = createApp({ checkDatabase: async () => {} });
+  onTestFinished(() => app.close());
+  const result = await app.inject({
+    method: 'POST', url: '/api/v1/auth/login', headers: { 'content-type': 'application/xml' }, payload: '<login/>',
+  });
+  expect(result.statusCode).toBe(400);
+  expect(result.headers['content-type']).toContain('application/problem+json');
+  expect(result.json()).toMatchObject({ code: 'INVALID_REQUEST', status: 400 });
+  expect(result.body).not.toContain('<login/>');
+});

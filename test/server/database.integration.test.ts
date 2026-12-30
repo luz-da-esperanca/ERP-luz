@@ -1,3 +1,4 @@
+import { PrismaAuditTrail, PrismaIdempotencyStore } from '../../src/modules/shared/prisma-audit-and-idempotency.ts';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -345,4 +346,46 @@ it('recovers an expired browser cookie and preserves CSRF, audited retries, and 
   expect((await app.inject({ method: 'POST', url: '/api/v1/auth/logout',
     headers: { ...originHeaders, cookie, 'x-csrf-token': csrfToken } })).statusCode).toBe(204);
   expect((await app.inject({ method: 'GET', url: '/api/v1/auth/session', headers: { cookie } })).statusCode).toBe(401);
+});
+
+it('returns 503 after an expired project transaction, rolls back and permits a same-key retry', async () => {
+  const database = createDatabase(connectionString);
+  const persistence = createPrismaPersistence(database.client);
+  const actorId = randomUUID();
+  const name = 'Timeout ' + actorId;
+  const operationId = randomUUID();
+  const app = createApp({ checkDatabase: database.check, persistence });
+  onTestFinished(async () => {
+    await app.close();
+    await database.client.project.deleteMany({ where: { name } });
+    await database.client.auditEntryRecord.deleteMany({ where: { actorId } });
+    await database.client.operationConfirmation.deleteMany({ where: { actorId } });
+    await database.close();
+  });
+  const input = { actorId, operationId, name, startDate: '2026-10-01' };
+  const service = new ProjectsService({ repository: persistence.projectsRepository, transactions: persistence.projectTransactions });
+  const expiring = new ProjectsService({
+    repository: persistence.projectsRepository,
+    transactions: (work) => database.client.$transaction(async (tx) => {
+      await work({
+        repository: new PrismaProjectsRepository(tx),
+        auditTrail: new PrismaAuditTrail(tx),
+        idempotency: new PrismaIdempotencyStore(tx),
+      });
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      await tx.project.count();
+      throw new Error('Expected transaction expiry before commit.');
+    }, { timeout: 300 }),
+  });
+  app.post('/test/timeout', () => expiring.createProject(input));
+  const response = await app.inject({ method: 'POST', url: '/test/timeout' });
+  expect(response.statusCode).toBe(503);
+  expect(response.json().code).toBe('SERVICE_UNAVAILABLE');
+  expect(response.body).not.toContain('P2028');
+  expect(await database.client.project.count({ where: { name } })).toBe(0);
+  expect(await database.client.auditEntryRecord.count({ where: { actorId } })).toBe(0);
+  expect(await database.client.operationConfirmation.count({ where: { actorId } })).toBe(0);
+  const created = await service.createProject(input);
+  expect((await service.createProject(input)).body).toEqual(created.body);
+  expect(await database.client.project.count({ where: { name } })).toBe(1);
 });
