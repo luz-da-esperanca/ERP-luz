@@ -3,11 +3,11 @@ import { DEFAULT_PAGINATION, type Pagination } from '../../shared/pagination.ts'
 import type { Prisma } from '../../../server/generated/prisma/client.ts';
 import type { ProjectFilter } from '../application/projects-service.ts';
 import type { ProjectsRepositoryPort } from '../application/projects-service.ts';
-import type {
-  InstituteCode,
-  InstituteView,
-  ProjectRecord,
-  ProjectStatus,
+import {
+  CANONICAL_INSTITUTES,
+  type InstituteView,
+  type ProjectRecord,
+  type ProjectStatus,
 } from '../domain/project-types.ts';
 
 interface PrismaProjectWithInstitutes {
@@ -22,6 +22,12 @@ interface PrismaProjectWithInstitutes {
   readonly updatedAt: Date;
   readonly closedAt: Date | null;
   readonly institutes: ReadonlyArray<{ readonly instituteId: string }>;
+}
+
+function readInstituteCode(value: string) {
+  const institute = CANONICAL_INSTITUTES.find(({ code }) => code === value);
+  if (!institute) throw new Error('Unknown institute code');
+  return institute.code;
 }
 
 function mapProjectRow(row: PrismaProjectWithInstitutes): ProjectRecord {
@@ -53,7 +59,7 @@ export class PrismaProjectsRepository implements ProjectsRepositoryPort {
     });
     return rows.map((row) => ({
       id: row.id,
-      code: row.code as InstituteCode,
+      code: readInstituteCode(row.code),
       name: row.name,
       description: row.description,
       active: row.active,

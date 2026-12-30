@@ -410,3 +410,22 @@ it('returns 503 after an expired project transaction, rolls back and permits a s
   expect((await service.createProject(input)).body).toEqual(created.body);
   expect(await database.client.project.count({ where: { name } })).toBe(1);
 });
+
+it('rejects unknown persisted institute codes and audit actions', async () => {
+  const database = createDatabase(connectionString);
+  const id = randomUUID();
+  onTestFinished(async () => {
+    await database.client.institute.deleteMany({ where: { id } });
+    await database.client.auditEntryRecord.deleteMany({ where: { id } });
+    await database.close();
+  });
+  await database.client.institute.create({ data: { id, name: id, code: 'UNKNOWN', description: 'Synthetic institute' } });
+  await database.client.auditEntryRecord.create({ data: {
+    id, actorId: randomUUID(), factDate: '2026-10-20', recordedAt: new Date(),
+    entityType: 'PROJECT', entityId: id, action: 'UNKNOWN',
+  } });
+  const repository = new PrismaProjectsRepository(database.client);
+  const audit = new PrismaAuditTrail(database.client);
+  await expect.soft(repository.listInstitutes()).rejects.toThrow('Unknown institute code');
+  await expect.soft(audit.listByEntity('PROJECT', id)).rejects.toThrow('Unknown audit action');
+});

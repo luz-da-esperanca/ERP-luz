@@ -2,7 +2,7 @@ import { Prisma } from '../../server/generated/prisma/client.ts';
 import {
   computePayloadDigest,
   validateAndBuildAuditEntry,
-  type AuditAction,
+  AUDIT_ACTIONS,
   type AuditEntry,
   type AuditRecordInput,
   type AuditTrailPort,
@@ -13,6 +13,12 @@ import {
 import { idempotencyConflictError, invalidRequestError } from './errors.ts';
 import { isUuidV4OrV7 } from './identifiers-and-time.ts';
 import { hashPassword, matchesSecret } from './infrastructure/secret-hasher.ts';
+
+function readAuditAction(value: string) {
+  const action = AUDIT_ACTIONS.find((candidate) => candidate === value);
+  if (!action) throw new Error('Unknown audit action');
+  return action;
+}
 
 export class PrismaAuditTrail implements AuditTrailPort {
   private readonly client: Prisma.TransactionClient;
@@ -62,7 +68,7 @@ export class PrismaAuditTrail implements AuditTrailPort {
       recordedAt: row.recordedAt.toISOString(),
       entityType: row.entityType,
       entityId: row.entityId,
-      action: row.action as AuditAction,
+      action: readAuditAction(row.action),
       before:
         row.beforeJson !== null && typeof row.beforeJson === 'object' && !Array.isArray(row.beforeJson)
           ? (row.beforeJson as Record<string, unknown>)
