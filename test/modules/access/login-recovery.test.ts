@@ -73,3 +73,21 @@ describe('Browser login recovery', () => {
     if (expectedStatus === 403) expect(response.headers['set-cookie']).toBeUndefined();
   });
 });
+
+it('reports the current deadline without renewing an idle session during a passive check', async () => {
+  let now = new Date('2026-10-25T12:00:00Z');
+  const app = createApp({ checkDatabase: async () => {}, clock: () => now, seedUsers: [{
+    id: '01963000-0000-7000-8000-000000000001', ...credentials, displayName: 'Synthetic', profiles: ['ADMIN'],
+  }] });
+  onTestFinished(() => app.close());
+  const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: credentials });
+  const headers = {
+    cookie: String(login.headers['set-cookie']).split(';')[0] ?? '',
+    'x-session-check': 'passive',
+  };
+  now = new Date('2026-10-25T12:29:59Z');
+  const response = await app.inject({ url: '/api/v1/auth/session', headers });
+  expect(response.json().expiresAt).toBe(login.json().expiresAt);
+  now = new Date('2026-10-25T12:30:00Z');
+  expect((await app.inject({ url: '/api/v1/auth/session', headers })).statusCode).toBe(401);
+});

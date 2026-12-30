@@ -125,6 +125,9 @@ Terminates the current authenticated session (`RNF-SEG-03`).
 
 Returns the current authenticated operator and active profiles for client session bootstrap and route protection (`TF-01-05`).
 
+- An ordinary session check records activity. Overlapping checks keep the latest recorded activity and its deadline, even when the older request finishes last.
+- A check with `X-Session-Check: passive` verifies the same session, user and current permissions without extending the idle deadline. At the last known deadline, the registration page hides the draft during this check. If earlier activity extended the session, only the same authorized operator recovers the draft and operation key. Expiration, loss of access, an operator change or a failed check clears the previous draft.
+
 - **Authentication:** Required (any active authenticated user)
 - **Response `200 OK`:**
   ```json

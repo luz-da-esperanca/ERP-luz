@@ -45,7 +45,7 @@ export interface AuthService {
   hasPendingSignOut(): boolean;
   getCsrfToken(): string | null;
   signIn(credentials: AuthCredentials): Promise<SignInResult>;
-  getSession(signal?: AbortSignal): Promise<AuthSession | null>;
+  getSession(signal?: AbortSignal, mode?: 'active' | 'passive'): Promise<AuthSession | null>;
   signOut(): Promise<void>;
 }
 
@@ -60,8 +60,8 @@ export function createInitialAuthState(): AuthState {
 }
 
 /**
- * Maps a completed session check. Missing, invalid, and expired sessions all
- * have the same presentation state; server authorization remains decisive.
+ * A missing server session requires login. Invalid or expired response metadata
+ * means verification failed and protected content must stay unavailable.
  */
 export function resolveAuthSession(session: AuthSession | null): AuthState {
   if (session === null) return { status: 'unauthenticated' };

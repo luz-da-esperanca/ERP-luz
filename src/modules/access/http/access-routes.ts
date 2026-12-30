@@ -140,7 +140,8 @@ export function registerAccessRoutes(
   });
 
   app.get('/api/v1/auth/session', async (request, reply) => {
-    const principal = await authGuard.requireAuthenticated(request);
+    const mode = request.headers['x-session-check'] === 'passive' ? 'passive' : 'active';
+    const principal = await accessService.authenticateToken(extractSessionToken(request), mode);
     return reply.code(200).send({
       csrfToken: principal.session.csrfToken,
       expiresAt: principal.session.idleExpiresAt,

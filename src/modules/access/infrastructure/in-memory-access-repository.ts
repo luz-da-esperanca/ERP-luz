@@ -5,6 +5,7 @@ import {
   normalizeLoginIdentifier,
   type AccessProfile,
   type LoginAttemptStateRecord,
+  type SessionActivity,
   type SessionRecord,
   type UserRecord,
   type UserStatus,
@@ -117,14 +118,14 @@ export class InMemoryAccessRepository implements AccessRepositoryPort {
     sessionId: string,
     lastActivityAt: string,
     idleExpiresAt: string,
-  ): Promise<void> {
+  ): Promise<SessionActivity | null> {
     const existing = this.sessionsById.get(sessionId);
-    if (!existing) return;
-    this.sessionsById.set(sessionId, {
-      ...existing,
-      lastActivityAt,
-      idleExpiresAt,
-    });
+    if (!existing || existing.revokedAt !== null) return null;
+    if (existing.lastActivityAt >= lastActivityAt) {
+      return { lastActivityAt: existing.lastActivityAt, idleExpiresAt: existing.idleExpiresAt };
+    }
+    this.sessionsById.set(sessionId, { ...existing, lastActivityAt, idleExpiresAt });
+    return { lastActivityAt, idleExpiresAt };
   }
 
   async revokeSessionById(sessionId: string, revokedAt: string): Promise<void> {

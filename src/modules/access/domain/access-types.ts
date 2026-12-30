@@ -41,6 +41,8 @@ export interface SessionRecord {
   readonly revokedAt: string | null;
 }
 
+export type SessionActivity = Pick<SessionRecord, 'lastActivityAt' | 'idleExpiresAt'>;
+
 export interface LoginAttemptStateRecord {
   readonly login: string;
   readonly failedAttempts: number;

@@ -21,6 +21,7 @@ import {
   type AccessProfile,
   type LoginAttemptStateRecord,
   type SecurityPolicyConfig,
+  type SessionActivity,
   type SessionRecord,
   type UserRecord,
   type UserStatus,
@@ -49,7 +50,7 @@ export interface AccessRepositoryPort {
     sessionId: string,
     lastActivityAt: string,
     idleExpiresAt: string,
-  ): Promise<void>;
+  ): Promise<SessionActivity | null>;
   revokeSessionById(sessionId: string, revokedAt: string): Promise<void>;
   revokeAllUserSessions(userId: string, revokedAt: string): Promise<void>;
   getLoginAttemptState(login: string): Promise<LoginAttemptStateRecord | null>;
@@ -186,7 +187,7 @@ export class AccessService {
     return outcome.value;
   }
 
-  async authenticateToken(rawToken: string | undefined): Promise<AuthenticatedPrincipal> {
+  async authenticateToken(rawToken: string | undefined, mode: 'active' | 'passive' = 'active'): Promise<AuthenticatedPrincipal> {
     if (!rawToken || rawToken.trim().length === 0) {
       throw authRequiredError();
     }
@@ -214,15 +215,17 @@ export class AccessService {
     const idleExpiresAt = new Date(
       now.getTime() + this.securityConfig.sessionIdleTimeoutSeconds * 1000,
     ).toISOString();
-    await this.repository.updateSessionActivity(session.id, lastActivityAt, idleExpiresAt);
+    const activity = mode === 'passive'
+      ? { lastActivityAt: session.lastActivityAt, idleExpiresAt: session.idleExpiresAt }
+      : await this.repository.updateSessionActivity(session.id, lastActivityAt, idleExpiresAt);
+    if (!activity) throw authRequiredError();
 
     return {
       user: toUserView(user),
       session: {
         id: session.id,
         issuedAt: session.issuedAt,
-        lastActivityAt,
-        idleExpiresAt,
+        ...activity,
         csrfToken: session.tokenHash,
       },
     };

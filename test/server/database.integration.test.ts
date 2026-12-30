@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createServer } from 'node:net';
-import { afterAll, beforeAll, expect, it, onTestFinished } from 'vitest';
+import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { AccessService } from '../../src/modules/access/application/access-service.ts';
 import { accessSecurity, hashPassword } from '../../src/modules/access/infrastructure/password-hasher.ts';
 import { createIsolatedDatabase } from '../helpers/isolated-database.ts';
@@ -391,6 +391,49 @@ it('searches project names literally and counts the same matches', async () => {
     expect(await repository.countProjects(filter)).toBe(1);
     expect((await repository.listProjects(filter)).map(({ name }) => name)).toEqual([filter.search]);
   }
+});
+
+it('keeps the latest activity and deadline when overlapping session checks finish out of order', async () => {
+  const database = createDatabase(connectionString);
+  const persistence = createPrismaPersistence(database.client);
+  const actorId = randomUUID();
+  const loginIdentifier = 'session-' + actorId;
+  const password = 'SyntheticPassword!123';
+  let now = new Date('2026-10-25T12:00:00Z');
+  const app = createApp({ checkDatabase: database.check, persistence, clock: () => now });
+  onTestFinished(async () => {
+    await app.close();
+    await database.client.user.deleteMany({ where: { id: actorId } });
+    await database.close();
+  });
+  await database.client.user.create({ data: {
+    id: actorId, login: loginIdentifier, displayName: 'Synthetic operator', passwordHash: hashPassword(password),
+    status: 'ACTIVE', version: 1, createdAt: now, updatedAt: now, profiles: { create: { profile: 'ADMIN', assignedAt: now } },
+  } });
+  const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { loginIdentifier, password } });
+  const headers = { authorization: 'Bearer ' + login.json<{ sessionToken: string }>().sessionToken };
+  const checkSession = () => app.inject({ url: '/api/v1/auth/session', headers });
+  let signalStarted: () => void;
+  let resumeUpdate: () => void = () => {};
+  const started = new Promise<void>((resolve) => { signalStarted = resolve; });
+  const resume = new Promise<void>((resolve) => { resumeUpdate = resolve; });
+  const repository = persistence.accessRepository;
+  const update = repository.updateSessionActivity.bind(repository);
+  vi.spyOn(repository, 'updateSessionActivity').mockImplementationOnce(async (...args) => {
+    signalStarted();
+    await resume;
+    return update(...args);
+  });
+  now = new Date('2026-10-25T12:01:00Z');
+  const older = checkSession().then((response) => response.json());
+  await started;
+  now = new Date('2026-10-25T12:03:00Z');
+  const newer = await checkSession();
+  resumeUpdate();
+  expect(newer.json().expiresAt).toBe('2026-10-25T12:33:00.000Z');
+  expect((await older).expiresAt).toBe(newer.json().expiresAt);
+  now = new Date('2026-10-25T12:32:00Z');
+  expect((await checkSession()).statusCode).toBe(200);
 });
 
 it('returns 503 after an expired project transaction, rolls back and permits a same-key retry', async () => {

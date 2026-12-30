@@ -32,9 +32,10 @@ export function createHttpAuthService(options: HttpAuthServiceOptions = {}): Aut
   let isSignOutPending = readLogoutIntent();
   let activeSignOut: Promise<void> | null = null;
 
-  async function readServerSession(signal?: AbortSignal): Promise<AuthenticatedResponse | null> {
+  async function readServerSession(signal?: AbortSignal, mode: 'active' | 'passive' = 'active'): Promise<AuthenticatedResponse | null> {
     const response = await fetchClient('/api/v1/auth/session', {
       method: 'GET', credentials: 'same-origin', ...(signal === undefined ? {} : { signal }),
+      ...(mode === 'passive' ? { headers: { 'X-Session-Check': 'passive' } } : {}),
     });
     if (response.status === 401 && await hasProblemCode(response, 'AUTH_REQUIRED')) return null;
     if (!response.ok) throw unavailableError();
@@ -103,12 +104,12 @@ export function createHttpAuthService(options: HttpAuthServiceOptions = {}): Aut
       }
     },
 
-    async getSession(signal?: AbortSignal): Promise<AuthSession | null> {
+    async getSession(signal?: AbortSignal, mode?: 'active' | 'passive'): Promise<AuthSession | null> {
       if (isSignOutPending) throw unavailableError();
       const sessionVersion = authOperationVersion;
 
       try {
-        const authenticated = await readServerSession(signal);
+        const authenticated = await readServerSession(signal, mode);
         if (authenticated === null) {
           if (authOperationVersion === sessionVersion) csrfToken = null;
           return null;
