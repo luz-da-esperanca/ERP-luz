@@ -112,10 +112,24 @@ export class PrismaStockCatalogRepository implements StockCatalogRepositoryPort 
   }
 
   async findItem(id: string, version?: number) {
-    const row = await this.client.stockItem.findUnique({ where: { id }, include: { revisions: {
-      ...(version === undefined ? {} : { where: { version } }), orderBy: { version: 'desc' }, take: 1, include: REVISION_CODE_RELATIONS } } });
-    const revision = row?.revisions[0];
-    return row && revision ? itemView(revision, row.createdAt, row.code) : null;
+    const revision = await this.client.stockItemRevision.findFirst({
+      where: { itemId: id, ...(version === undefined ? {} : { version }) },
+      orderBy: { version: 'desc' },
+      include: { item: { select: { createdAt: true, code: true } } },
+    });
+    if (!revision) return null;
+
+    // Prisma schedules sibling includes concurrently. The transaction has just one pg connection.
+    const category = await this.client.stockCategory.findUniqueOrThrow({
+      where: { id: revision.categoryId }, ...REVISION_CODE_RELATIONS.category,
+    });
+    const unit = await this.client.stockUnit.findUniqueOrThrow({
+      where: { id: revision.unitId }, ...REVISION_CODE_RELATIONS.unit,
+    });
+    const size = revision.sizeId === null ? null : await this.client.stockSize.findUniqueOrThrow({
+      where: { id: revision.sizeId }, ...REVISION_CODE_RELATIONS.size,
+    });
+    return itemView({ ...revision, category, unit, size }, revision.item.createdAt, revision.item.code);
   }
 
   async createItem(item: NewStockItem) {
