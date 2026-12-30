@@ -348,6 +348,27 @@ it('recovers an expired browser cookie and preserves CSRF, audited retries, and 
   expect((await app.inject({ method: 'GET', url: '/api/v1/auth/session', headers: { cookie } })).statusCode).toBe(401);
 });
 
+it('searches project names literally and counts the same matches', async () => {
+  const database = createDatabase(connectionString);
+  const prefix = randomUUID();
+  const repository = new PrismaProjectsRepository(database.client);
+  onTestFinished(async () => {
+    await database.client.project.deleteMany({ where: { name: { startsWith: prefix } } });
+    await database.close();
+  });
+  for (const suffix of ['%', '_', '\\', 'X']) {
+    await database.client.project.create({ data: {
+      id: randomUUID(), name: prefix + suffix, startDate: '2026-01-01', status: 'ACTIVE',
+      version: 1, createdAt: new Date(), updatedAt: new Date(),
+    } });
+  }
+  for (const suffix of ['%', '_', '\\']) {
+    const filter = { search: prefix + suffix };
+    expect(await repository.countProjects(filter)).toBe(1);
+    expect((await repository.listProjects(filter)).map(({ name }) => name)).toEqual([filter.search]);
+  }
+});
+
 it('returns 503 after an expired project transaction, rolls back and permits a same-key retry', async () => {
   const database = createDatabase(connectionString);
   const persistence = createPrismaPersistence(database.client);

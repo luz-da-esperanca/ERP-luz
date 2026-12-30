@@ -1,3 +1,4 @@
+import { literalSearch } from '../../shared/infrastructure/literal-search.ts';
 import { DEFAULT_PAGINATION, type Pagination } from '../../shared/pagination.ts';
 import type { Prisma } from '../../../server/generated/prisma/client.ts';
 import type { ProjectFilter } from '../application/projects-service.ts';
@@ -175,7 +176,7 @@ export class PrismaProjectsRepository implements ProjectsRepositoryPort {
           ? { institutes: { some: { instituteId: filter.instituteId } } }
           : {}),
         ...(search
-          ? { name: { contains: search, mode: 'insensitive' } }
+          ? { name: literalSearch(search) }
           : {}),
 
     };
