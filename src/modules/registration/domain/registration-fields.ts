@@ -17,6 +17,10 @@ export function readOptionalText(
   }
   const trimmed = value.trim();
   if (trimmed.length === 0) return null;
+  if (trimmed.includes('\u0000')) {
+    errors.push({ field, code: 'INVALID_FORMAT', message: 'Este campo contém caracteres inválidos.' });
+    return null;
+  }
   if (trimmed.length > maxLength) {
     errors.push({ field, code: 'INVALID_LENGTH', message: `Este campo deve ter no máximo ${maxLength} caracteres.` });
     return null;

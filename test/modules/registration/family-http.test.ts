@@ -130,7 +130,7 @@ it('rejects unauthenticated, unauthorized and malformed family requests at the H
 
 it('rejects phone numbers with no digits or embedded control characters', async () => {
   const { create } = await setup();
-  for (const phone of ['--------', '1234\n5678', '1234\t5678']) {
+  for (const phone of ['--------', '1234\n5678', '1234\t5678', '1234\u00005678']) {
     const response = await create({ phone });
     expect.soft(response.statusCode).toBe(422);
     expect.soft(response.json()).toMatchObject({
@@ -138,6 +138,20 @@ it('rejects phone numbers with no digits or embedded control characters', async 
       errors: [{ field: 'phone', code: 'INVALID_FORMAT' }],
     });
   }
+});
+
+it('rejects NUL characters in family text fields without persisting a truncated family', async () => {
+  const { app, headers, create } = await setup();
+  for (const field of ['name', 'address', 'neighborhood'] as const) {
+    const response = await create({ [field]: 'Valor\u0000com nulo' });
+    expect.soft(response.statusCode).toBe(422);
+    expect.soft(response.json()).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      errors: [{ field, code: 'INVALID_FORMAT' }],
+    });
+  }
+  const listed = await app.inject({ method: 'GET', url: '/api/v1/families', headers });
+  expect(listed.json()).toMatchObject({ items: [], totalItems: 0 });
 });
 
 it('preserves full family access when a coordinator also records attendance', async () => {

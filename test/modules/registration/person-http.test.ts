@@ -115,6 +115,21 @@ it('reads only authorized fields and filters links without accepting a CPF looku
   expect((await restricted.get('/' + id)).statusCode).toBe(403);
 });
 
+it('rejects NUL characters in person text fields without creating a person or link', async () => {
+  const { post, get, familyId } = await setup();
+  const fields = ['name', 'kinship', 'sex', 'documentId', 'occupation', 'educationLevel', 'phone'] as const;
+  for (const field of fields) {
+    const response = await post({ ...registration, familyId, [field]: 'Valor\u0000com nulo' });
+    expect.soft(response.statusCode).toBe(422);
+    expect.soft(response.json()).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      errors: [{ field, code: 'INVALID_FORMAT' }],
+    });
+  }
+  const listed = await get();
+  expect(listed.json()).toMatchObject({ items: [], totalItems: 0 });
+});
+
 it('accepts 150 characters and rejects longer optional registration fields without truncation', async () => {
   const { familyId, post, get } = await setup();
   const fields = ['kinship', 'sex', 'documentId', 'occupation', 'educationLevel'];
