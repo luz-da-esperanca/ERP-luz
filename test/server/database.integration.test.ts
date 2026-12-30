@@ -137,6 +137,10 @@ it('integrates CLI provisioning, the published HTTP contracts, authorization, pr
   expect(normalized.json()).toEqual(update.json());
   const changed = await app.inject({ ...edit, payload: { ...edit.payload, name: 'Other name' } });
   expect(changed.json().code).toBe('IDEMPOTENCY_CONFLICT');
+  const projectLinks = () => database.client.projectInstitute.findMany({
+    where: { projectId: project.json().id }, orderBy: { instituteId: 'asc' },
+  });
+  const originalLinks = await projectLinks();
   const close = { method: 'POST' as const, url: `/api/v1/projects/${project.json().id as string}/close`,
     headers: { ...coordinatorHeaders, 'idempotency-key': randomUUID() },
     payload: { version: 2, endDate: '2026-12-01', reason: 'Close the synthetic project.', factDate: '2026-10-03' } };
@@ -150,6 +154,7 @@ it('integrates CLI provisioning, the published HTTP contracts, authorization, pr
   });
   expect(secondClose.statusCode).toBe(422);
   expect(secondClose.json().errors[0].code).toBe('PROJECT_CLOSED');
+  expect.soft(await projectLinks()).toEqual(originalLinks);
   const projectAudit = await database.client.auditEntryRecord.findMany({ where: { entityId: project.json().id as string }, orderBy: { recordedAt: 'asc' } });
   expect(projectAudit.map((entry) => entry.action)).toEqual(['CREATE', 'UPDATE', 'CLOSE']);
   expect(projectAudit.map((entry) => entry.factDate)).toEqual(['2026-10-01', '2026-10-02', '2026-10-03']);
@@ -158,10 +163,14 @@ it('integrates CLI provisioning, the published HTTP contracts, authorization, pr
     payload: { version: 1, profiles: ['SOCIAL_ASSISTANCE'], reason: 'Remove project write access.' } });
   expect(revokedProfile.statusCode).toBe(200);
   expect((await app.inject({ ...createProject, headers: { ...coordinatorHeaders, 'idempotency-key': randomUUID() } })).statusCode).toBe(403);
+  const assignments = () => database.client.userProfileAssignment.findMany({ where: { userId: userResponse.json().id } });
+  const originalAssignments = await assignments();
+  expect(originalAssignments.map(({ profile }) => profile)).toEqual(['SOCIAL_ASSISTANCE']);
   const deactivated = await app.inject({ method: 'POST', url: `/api/v1/users/${userResponse.json().id as string}/deactivate`,
     headers: { ...adminHeaders, 'idempotency-key': randomUUID() },
     payload: { version: 2, reason: 'Deactivate the synthetic operator.' } });
   expect(deactivated.statusCode).toBe(200);
+  expect.soft(await assignments()).toEqual(originalAssignments);
   expect((await app.inject({ method: 'GET', url: '/api/v1/auth/session', headers: coordinatorHeaders })).statusCode).toBe(401);
   expect(await database.client.auditEntryRecord.count({ where: { actorId: coordinator.json().user.id as string } })).toBe(3);
 });

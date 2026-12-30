@@ -125,17 +125,14 @@ export class PrismaAccessRepository implements AccessRepositoryPort {
     }
 
     await tx.userProfileAssignment.deleteMany({
-      where: { userId: record.id },
+      where: { userId: record.id, profile: { notIn: [...record.profiles] } },
     });
-
-    const assignedAt = new Date(record.updatedAt);
-    for (const profile of record.profiles) {
-      await tx.userProfileAssignment.create({
-        data: {
-          userId: record.id,
-          profile,
-          assignedAt,
-        },
+    if (record.profiles.length > 0) {
+      await tx.userProfileAssignment.createMany({
+        data: record.profiles.map((profile) => ({
+          userId: record.id, profile, assignedAt: new Date(record.updatedAt),
+        })),
+        skipDuplicates: true,
       });
     }
 

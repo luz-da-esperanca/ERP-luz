@@ -146,17 +146,14 @@ export class PrismaProjectsRepository implements ProjectsRepositoryPort {
     }
 
     await tx.projectInstitute.deleteMany({
-      where: { projectId: record.id },
+      where: { projectId: record.id, instituteId: { notIn: [...record.instituteIds] } },
     });
-
-    const linkedAt = new Date(record.updatedAt);
-    for (const instituteId of record.instituteIds) {
-      await tx.projectInstitute.create({
-        data: {
-          projectId: record.id,
-          instituteId,
-          linkedAt,
-        },
+    if (record.instituteIds.length > 0) {
+      await tx.projectInstitute.createMany({
+        data: record.instituteIds.map((instituteId) => ({
+          projectId: record.id, instituteId, linkedAt: new Date(record.updatedAt),
+        })),
+        skipDuplicates: true,
       });
     }
 
