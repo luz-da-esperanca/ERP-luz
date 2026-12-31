@@ -137,6 +137,17 @@ describe('Idempotency store (C-03 / OP-02)', () => {
 });
 
 describe('Audit trail (C-03 / RF-ACS-04 / RF-ACS-05 / VAL-10)', () => {
+  it('excludes session verifiers from both audit snapshots, including nested headers', async () => {
+    const audit = new InMemoryAuditTrail();
+    const entry = await audit.record({
+      actorId: 'actor', entityType: 'USER', entityId: 'user', action: 'CORRECT', reason: 'Correct an import.',
+      before: { version: 1, csrfToken: 'private', sessions: [{ tokenHash: 'private', active: true }] },
+      after: { version: 2, headers: { Authorization: 'private', 'X-CSRF-Token': 'private', Cookie: 'private' } },
+    });
+    expect(entry.before).toEqual({ version: 1, sessions: [{ active: true }] });
+    expect(entry.after).toEqual({ version: 2, headers: {} });
+  });
+
   it('removes secrets recursively from nested objects and arrays', async () => {
     const audit = new InMemoryAuditTrail();
     const entry = await audit.record({ actorId: 'actor', entityType: 'PROJECT', entityId: 'project', action: 'CREATE',

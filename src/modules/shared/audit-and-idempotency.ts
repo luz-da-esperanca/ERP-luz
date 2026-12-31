@@ -9,15 +9,9 @@ import {
 } from './identifiers-and-time.ts';
 
 const SENSITIVE_AUDIT_KEYS = new Set([
-  'password',
-  'passwordHash',
-  'sessionToken',
-  'tokenHash',
-  'secret',
-  'secretHash',
-  'rawToken',
-  'token',
-  'authorization',
+  'password', 'passwordhash', 'secret', 'secrethash',
+  'token', 'rawtoken', 'tokenhash', 'sessiontoken', 'sessiontokenhash',
+  'csrftoken', 'csrftokenhash', 'xcsrftoken', 'authorization', 'cookie', 'setcookie',
 ]);
 
 export const AUDIT_ACTIONS = [
@@ -62,7 +56,7 @@ function sanitizeAuditSnapshot(
 ): Record<string, unknown> | null {
   if (!snapshot) return null;
   return Object.fromEntries(Object.entries(snapshot)
-    .filter(([key]) => !SENSITIVE_AUDIT_KEYS.has(key))
+    .filter(([key]) => !SENSITIVE_AUDIT_KEYS.has(key.toLowerCase().replace(/[-_]/g, '')))
     .map(([key, value]) => [key, sanitizeAuditValue(value)]));
 }
 
