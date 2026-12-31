@@ -74,4 +74,14 @@ describe('Family registration domain (TF-01-02 / PB-03 / RF-CAD-01)', () => {
     expectValidationFailure(() => validateCreateFamilyFields({ phone: '12' }), 'phone');
     expectValidationFailure(() => validateCreateFamilyFields({ phone: 'call-me' }), 'phone');
   });
+
+  it('rejects NUL characters in free-text family fields without storing truncated values', () => {
+    for (const field of ['name', 'address', 'neighborhood'] as const) {
+      const error = expectValidationFailure(
+        () => validateCreateFamilyFields({ [field]: `Valor\u0000com nulo` }),
+        field,
+      );
+      expect(error.errors).toContainEqual(expect.objectContaining({ field, code: 'INVALID_FORMAT' }));
+    }
+  });
 });
