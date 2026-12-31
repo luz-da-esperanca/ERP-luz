@@ -56,7 +56,7 @@ function sanitizeAuditSnapshot(
 ): Record<string, unknown> | null {
   if (!snapshot) return null;
   return Object.fromEntries(Object.entries(snapshot)
-    .filter(([key]) => !SENSITIVE_AUDIT_KEYS.has(key.toLowerCase().replace(/[-_]/g, '')))
+    .filter(([key, value]) => value !== undefined && !SENSITIVE_AUDIT_KEYS.has(key.toLowerCase().replace(/[-_]/g, '')))
     .map(([key, value]) => [key, sanitizeAuditValue(value)]));
 }
 
@@ -68,9 +68,15 @@ function sanitizeAuditValue(value: unknown): unknown {
   return value;
 }
 
+function hasAuditEvidence(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length === 0 || value.some(hasAuditEvidence);
+  if (value !== null && typeof value === 'object') return Object.values(value).some(hasAuditEvidence);
+  return value === null || typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value);
+}
+
 function requireAuditSnapshot(snapshot: Record<string, unknown> | null | undefined) {
   const sanitized = sanitizeAuditSnapshot(snapshot);
-  if (!sanitized || Object.keys(sanitized).length === 0) throw new Error('Incomplete audit history');
+  if (!sanitized || !hasAuditEvidence(sanitized)) throw new Error('Incomplete audit history');
   return sanitized;
 }
 

@@ -85,7 +85,7 @@ it.each(['audit', 'confirmation'])('rolls back the item, revision, audit and con
     transactions: (work) => persistence.stockCatalogTransactions((context) => work({ ...context,
       ...(stage === 'audit' ? { auditTrail: { ...context.auditTrail,
         listByEntity: (entityType: string, entityId: string) => context.auditTrail.listByEntity(entityType, entityId),
-        record: (entry) => context.auditTrail.record({ ...entry, after: null }) } }
+        record: (entry) => context.auditTrail.record({ ...entry, after: { session: { token: 'private' } } }) } }
         : { idempotency: { execute: async (request) => {
           await context.idempotency.execute(request);
           throw new Error('Simulated confirmation failure.');

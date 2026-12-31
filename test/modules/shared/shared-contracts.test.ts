@@ -172,6 +172,9 @@ describe('Audit trail (C-03 / RF-ACS-04 / RF-ACS-05 / VAL-10)', () => {
 
   it.each([
     { action: 'CREATE', before: null, after: null },
+    { action: 'CORRECT', before: { count: undefined }, after: { count: 1 } },
+    { action: 'UPDATE', before: { nested: [{ password: 'private' }] }, after: { count: 1 } },
+    { action: 'CANCEL', before: { active: true }, after: { credentials: { token: 'private' } } },
     { action: 'CORRECT', before: null, after: { count: 1 } },
     { action: 'CANCEL', before: { active: true }, after: {} },
     { action: 'MERGE', before: { passwordHash: 'private' }, after: { status: 'MERGED' } },
@@ -181,6 +184,15 @@ describe('Audit trail (C-03 / RF-ACS-04 / RF-ACS-05 / VAL-10)', () => {
       actorId: 'actor', entityType: 'RECORD', entityId: 'record', reason: 'Update the record.', ...change,
     })).rejects.toThrow('Incomplete audit history');
     expect(audit.all()).toEqual([]);
+  });
+
+  it.each([{ value: null }, { value: false }, { value: 0 }, { value: [] }])('preserves an explicit value of $value as evidence', async ({ value }) => {
+    const audit = new InMemoryAuditTrail();
+    const entry = await audit.record({
+      actorId: 'actor', entityType: 'RECORD', entityId: 'record', action: 'CORRECT', reason: 'Verify the record.',
+      before: { value: 1 }, after: { value, omitted: undefined },
+    });
+    expect(entry.after).toStrictEqual({ value });
   });
 
   it('excludes session verifiers from both audit snapshots, including nested headers', async () => {
