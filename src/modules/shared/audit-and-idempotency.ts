@@ -9,18 +9,15 @@ import {
 } from './identifiers-and-time.ts';
 
 const SENSITIVE_AUDIT_KEYS = new Set([
-  'password',
-  'passwordHash',
-  'sessionToken',
-  'tokenHash',
-  'secret',
-  'secretHash',
-  'rawToken',
-  'token',
-  'authorization',
+  'password', 'passwordhash', 'secret', 'secrethash',
+  'token', 'rawtoken', 'tokenhash', 'sessiontoken', 'sessiontokenhash',
+  'csrftoken', 'csrftokenhash', 'xcsrftoken', 'authorization', 'cookie', 'setcookie',
 ]);
 
-export const AUDIT_ACTIONS = ['CREATE', 'UPDATE', 'CLOSE', 'DEACTIVATE', 'UPDATE_PROFILES', 'REVERSE'] as const;
+export const AUDIT_ACTIONS = [
+  'CREATE', 'UPDATE', 'CORRECT', 'CANCEL', 'MERGE', 'REVERSE',
+  'CLOSE', 'DEACTIVATE', 'UPDATE_PROFILES',
+] as const;
 export type AuditAction = typeof AUDIT_ACTIONS[number];
 
 export interface AuditRecordInput {
@@ -59,7 +56,7 @@ function sanitizeAuditSnapshot(
 ): Record<string, unknown> | null {
   if (!snapshot) return null;
   return Object.fromEntries(Object.entries(snapshot)
-    .filter(([key]) => !SENSITIVE_AUDIT_KEYS.has(key))
+    .filter(([key, value]) => value !== undefined && !SENSITIVE_AUDIT_KEYS.has(key.toLowerCase().replace(/[-_]/g, '')))
     .map(([key, value]) => [key, sanitizeAuditValue(value)]));
 }
 
@@ -71,6 +68,18 @@ function sanitizeAuditValue(value: unknown): unknown {
   return value;
 }
 
+function hasAuditEvidence(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length === 0 || value.some(hasAuditEvidence);
+  if (value !== null && typeof value === 'object') return Object.values(value).some(hasAuditEvidence);
+  return value === null || typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value);
+}
+
+function requireAuditSnapshot(snapshot: Record<string, unknown> | null | undefined) {
+  const sanitized = sanitizeAuditSnapshot(snapshot);
+  if (!sanitized || !hasAuditEvidence(sanitized)) throw new Error('Incomplete audit history');
+  return sanitized;
+}
+
 export function validateAndBuildAuditEntry(
   input: AuditRecordInput,
   clock: () => Date = () => new Date(),
@@ -80,8 +89,8 @@ export function validateAndBuildAuditEntry(
 
   validateFactDate(factDate);
 
-  const trimmedReason = input.reason === null || input.reason === undefined ? null : requireChangeReason(input.reason);
-  if (input.action !== 'CREATE' && trimmedReason === null) requireChangeReason(input.reason);
+  const isCreation = input.action === 'CREATE';
+  const reason = isCreation && input.reason == null ? null : requireChangeReason(input.reason);
 
   return {
     id: generateUuidV7(now.getTime()),
@@ -91,9 +100,9 @@ export function validateAndBuildAuditEntry(
     entityType: input.entityType,
     entityId: input.entityId,
     action: input.action,
-    before: sanitizeAuditSnapshot(input.before),
-    after: sanitizeAuditSnapshot(input.after),
-    reason: trimmedReason,
+    before: isCreation ? sanitizeAuditSnapshot(input.before) : requireAuditSnapshot(input.before),
+    after: requireAuditSnapshot(input.after),
+    reason,
     operationId: input.operationId ?? null,
   };
 }

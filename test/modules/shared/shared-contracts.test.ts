@@ -80,6 +80,23 @@ describe('RFC 9457 Problem Details mapping (C-01 / ADR-0002)', () => {
 });
 
 describe('Idempotency store (C-03 / OP-02)', () => {
+  it('replays the original confirmation after callers edit previous results', async () => {
+    const store = new InMemoryIdempotencyStore();
+    const request = {
+      actorId: 'actor', operationId: generateUuidV7(), operationType: 'CORRECT_RECORD',
+      payload: { count: 2 },
+      run: async () => ({ statusCode: 200, body: { record: { count: 2 } } }),
+    };
+    const first = await store.execute(request);
+    first.body.record.count = 3;
+    const replay = await store.execute(request);
+    expect.soft(replay.body.record.count).toBe(2);
+    replay.body.record.count = 4;
+    expect(await store.execute(request)).toEqual({
+      statusCode: 200, body: { record: { count: 2 } }, replayed: true,
+    });
+  });
+
   it('executes overlapping confirmations once in the in-memory adapter', async () => {
     const store = new InMemoryIdempotencyStore();
     let executions = 0;
@@ -137,6 +154,58 @@ describe('Idempotency store (C-03 / OP-02)', () => {
 });
 
 describe('Audit trail (C-03 / RF-ACS-04 / RF-ACS-05 / VAL-10)', () => {
+  it('keeps stored evidence independent of every returned snapshot', async () => {
+    const audit = new InMemoryAuditTrail();
+    const entry = await audit.record({
+      actorId: 'actor', entityType: 'RECORD', entityId: 'record', action: 'CANCEL',
+      before: { active: true }, after: { active: false }, reason: 'Duplicate record.',
+    });
+    const history = await audit.listByEntity('RECORD', 'record');
+    for (const result of [entry, ...history, ...audit.all()]) {
+      if (result.before) result.before.active = false;
+      if (result.after) result.after.active = true;
+    }
+    expect(await audit.listByEntity('RECORD', 'record')).toMatchObject([
+      { before: { active: true }, after: { active: false } },
+    ]);
+  });
+
+  it.each([
+    { action: 'CREATE', before: null, after: null },
+    { action: 'CORRECT', before: { count: undefined }, after: { count: 1 } },
+    { action: 'UPDATE', before: { nested: [{ password: 'private' }] }, after: { count: 1 } },
+    { action: 'CANCEL', before: { active: true }, after: { credentials: { token: 'private' } } },
+    { action: 'CORRECT', before: null, after: { count: 1 } },
+    { action: 'CANCEL', before: { active: true }, after: {} },
+    { action: 'MERGE', before: { passwordHash: 'private' }, after: { status: 'MERGED' } },
+  ] as const)('rejects $action without the relevant state after redaction', async (change) => {
+    const audit = new InMemoryAuditTrail();
+    await expect(audit.record({
+      actorId: 'actor', entityType: 'RECORD', entityId: 'record', reason: 'Update the record.', ...change,
+    })).rejects.toThrow('Incomplete audit history');
+    expect(audit.all()).toEqual([]);
+  });
+
+  it.each([{ value: null }, { value: false }, { value: 0 }, { value: [] }])('preserves an explicit value of $value as evidence', async ({ value }) => {
+    const audit = new InMemoryAuditTrail();
+    const entry = await audit.record({
+      actorId: 'actor', entityType: 'RECORD', entityId: 'record', action: 'CORRECT', reason: 'Verify the record.',
+      before: { value: 1 }, after: { value, omitted: undefined },
+    });
+    expect(entry.after).toStrictEqual({ value });
+  });
+
+  it('excludes session verifiers from both audit snapshots, including nested headers', async () => {
+    const audit = new InMemoryAuditTrail();
+    const entry = await audit.record({
+      actorId: 'actor', entityType: 'USER', entityId: 'user', action: 'CORRECT', reason: 'Correct an import.',
+      before: { version: 1, csrfToken: 'private', sessions: [{ tokenHash: 'private', active: true }] },
+      after: { version: 2, headers: { Authorization: 'private', 'X-CSRF-Token': 'private', Cookie: 'private' } },
+    });
+    expect(entry.before).toEqual({ version: 1, sessions: [{ active: true }] });
+    expect(entry.after).toEqual({ version: 2, headers: {} });
+  });
+
   it('removes secrets recursively from nested objects and arrays', async () => {
     const audit = new InMemoryAuditTrail();
     const entry = await audit.record({ actorId: 'actor', entityType: 'PROJECT', entityId: 'project', action: 'CREATE',

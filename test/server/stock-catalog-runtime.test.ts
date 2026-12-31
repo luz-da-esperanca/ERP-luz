@@ -10,7 +10,7 @@ it('loads the catalog in the native Node TypeScript runtime and enforces HTTP au
     try {
       const response = await app.inject({ method: 'GET', url: '/api/v1/stock-items' });
       if (response.statusCode !== 401) throw new Error('Catalog authorization was bypassed.');
-      const unit = { id: 'synthetic-unit', precision: 3 };
+      const unit = { id: '01963000-0000-7000-8000-000000000101', precision: 3 };
       const sum = Quantity.parse('0.1', unit).add(Quantity.parse('0.2', unit)).toString();
       if (sum !== '0.300') throw new Error('Exact quantity arithmetic failed.');
       console.log('Native catalog runtime verified.');

@@ -1,4 +1,5 @@
 import { validationFailedError } from '../../shared/errors.ts';
+import { isUuidV4OrV7 } from '../../shared/identifier-and-date-validation.ts';
 
 // Technical representation limits, not approved institutional unit settings (LAC-06).
 export const MAX_QUANTITY_DIGITS = 38;
@@ -19,6 +20,9 @@ export class Quantity {
   }
 
   static parse(value: unknown, unit: QuantityUnit, canBeZero = false): Quantity {
+    if (!isUuidV4OrV7(unit.id)) {
+      throw validationFailedError([{ field: 'unitId', code: 'INVALID_FORMAT', message: 'Informe o identificador da unidade do catálogo.' }]);
+    }
     if (!Number.isInteger(unit.precision) || unit.precision < 0 || unit.precision > MAX_UNIT_PRECISION) {
       throw quantityError('INVALID_UNIT_PRECISION', 'A precisão da unidade deve ser informada e estar na capacidade suportada.');
     }
@@ -31,7 +35,7 @@ export class Quantity {
     }
     const atoms = BigInt(whole + fraction.padEnd(unit.precision, '0'));
     if (!canBeZero && atoms === 0n) throw quantityError('INVALID_QUANTITY', 'A quantidade deve ser positiva.');
-    return Quantity.fromAtoms(atoms, unit);
+    return Quantity.fromAtoms(atoms, { id: unit.id.toLowerCase(), precision: unit.precision });
   }
 
   add(other: Quantity): Quantity {
@@ -45,7 +49,7 @@ export class Quantity {
     if (atoms.toString().length > MAX_QUANTITY_DIGITS) {
       throw quantityError('QUANTITY_OVERFLOW', 'A quantidade excede a capacidade suportada.');
     }
-    return new Quantity(atoms, { ...unit });
+    return new Quantity(atoms, unit);
   }
 
   toString(): string {

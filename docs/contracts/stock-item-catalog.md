@@ -106,6 +106,7 @@ The public domain capability is `Quantity.parse(value, unit, canBeZero?)`, `quan
 - Fraction digits cannot exceed the unit precision, including for indivisible units. Excess precision is rejected, never rounded or truncated.
 - Arithmetic uses scaled `bigint` values, not floating-point numbers. `"0.1" + "0.2"` at precision 3 produces `"0.300"`. Output always retains the configured scale.
 - At most 38 digits are supported in the scaled integer; addition beyond that capacity is rejected. Future quantity persistence must preserve that exact representation and validate capacity before writing to a database decimal column.
+- Use the unit UUID from the applicable item revision. Parsing accepts UUIDv4 and UUIDv7, normalizes letter case and rejects blank IDs, labels and display codes with `INVALID_FORMAT` on `unitId`.
 - Addition requires the same unit ID and precision. Equal precision or similar labels do not establish compatibility. Cross-unit addition/conversion is rejected; no conversion engine or unapproved factors are implemented.
 
 Item creation deliberately accepts no quantity or balance. Quantities belong to receipts, lots and movements in their owning tasks.
