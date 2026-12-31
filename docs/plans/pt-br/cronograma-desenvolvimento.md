@@ -2,7 +2,7 @@
 
 **ERP Social Luz da Esperança** · 31/12/2026 · Versão 2.1 · Execução e revisão em janeiro
 
-> Versão em português do cronograma revisado. Consulte o [plano](./plano-desenvolvimento.md) e o [resumo das correções](./revisao.md).
+> Versão em português do cronograma revisado. Consulte o [plano](./plano-desenvolvimento.md).
 
 - **Execução** — 04 a 29/01/2027, com registros de contingência até 31/01.
 - **Base técnica** — `develop` no commit [`c9f1a56`](https://github.com/luz-da-esperanca/ERP-luz/commit/c9f1a5679e80a3dff21cf1069717c541412852a7).
