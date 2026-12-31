@@ -6,6 +6,8 @@ import { createDatabase } from '../../src/server/database.ts';
 import { createPrismaPersistence } from '../../src/server/persistence.ts';
 import { hashPassword } from '../../src/modules/access/infrastructure/password-hasher.ts';
 import type { StockItemView } from '../../src/modules/social-stock/domain/stock-catalog.ts';
+import { Quantity } from '../../src/modules/social-stock/domain/quantity.ts';
+import { PrismaAuditTrail } from '../../src/modules/shared/prisma-audit-and-idempotency.ts';
 import { StockCatalogService } from '../../src/modules/social-stock/application/stock-catalog-service.ts';
 
 const controlUrl = process.env.TEST_DATABASE_URL;
@@ -141,4 +143,43 @@ it('reads all revision codes on a single transaction-bound connection', async ()
   const item = created.json<StockItemView>();
   const revision = await persistence.stockCatalogTransactions(({ repository }) => repository.findItem(item.id, 1));
   expect(revision).toEqual(item);
+});
+
+it('uses the audited unit of each persisted revision without converting historical quantities', async () => {
+  const { database, actorId, app, headers, create } = await setup();
+  const category = await create('stock-categories', { name: 'Synthetic supplies' });
+  const weight = await create('stock-units', { name: 'Synthetic kilogram', precision: 3 });
+  const piece = await create('stock-units', { name: 'Synthetic piece', precision: 0 });
+  expect([category, weight, piece].map((response) => response.statusCode)).toEqual([201, 201, 201]);
+  const pieceId = piece.json<{ id: string }>().id;
+  const created = await create('stock-items', {
+    name: 'Synthetic supply', categoryId: category.json<{ id: string }>().id, unitId: weight.json<{ id: string }>().id,
+  });
+  expect(created.statusCode).toBe(201);
+  const original = created.json<StockItemView>();
+  const url = `/api/v1/stock-items/${original.id}`;
+  const operationId = randomUUID();
+  const reason = 'Use individual pieces for future records.';
+  const edit = () => app.inject({
+    method: 'PATCH', url, headers: { ...headers, 'idempotency-key': operationId },
+    payload: { version: 1, unitId: pieceId, reason },
+  });
+  const [first, retry] = await Promise.all([edit(), edit()]);
+  expect([first.statusCode, retry.statusCode]).toEqual([200, 200]);
+  expect(retry.json()).toEqual(first.json());
+
+  const previous = (await app.inject({ method: 'GET', url: url + '/revisions/1', headers })).json<StockItemView>();
+  const current = (await app.inject({ method: 'GET', url, headers })).json<StockItemView>();
+  expect(previous).toEqual(original);
+  expect(current).toEqual(first.json());
+  expect(current.unit).toMatchObject({ id: pieceId, precision: 0 });
+  const total = Quantity.parse('0.1', previous.unit).add(Quantity.parse('0.2', previous.unit));
+  expect(total.toString()).toBe('0.300');
+  expect(() => Quantity.parse('0.1', current.unit)).toThrow();
+  expect(() => total.add(Quantity.parse('1', current.unit))).toThrow();
+
+  const trail = await new PrismaAuditTrail(database.client).listByEntity('STOCK_ITEM', original.id);
+  expect(trail.filter((entry) => entry.operationId === operationId)).toMatchObject([{
+    actorId, action: 'UPDATE', reason, before: previous, after: current,
+  }]);
 });
