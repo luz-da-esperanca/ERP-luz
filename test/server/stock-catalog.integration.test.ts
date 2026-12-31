@@ -83,14 +83,16 @@ it.each(['audit', 'confirmation'])('rolls back the item, revision, audit and con
     transactions: (work) => persistence.stockCatalogTransactions((context) => work({ ...context,
       ...(stage === 'audit' ? { auditTrail: { ...context.auditTrail,
         listByEntity: (entityType: string, entityId: string) => context.auditTrail.listByEntity(entityType, entityId),
-        record: async () => { throw new Error('Simulated audit failure.'); } } }
+        record: (entry) => context.auditTrail.record({ ...entry, after: null }) } }
         : { idempotency: { execute: async (request) => {
           await context.idempotency.execute(request);
           throw new Error('Simulated confirmation failure.');
         } } }),
     })),
   });
-  await expect(service.createItem(input)).rejects.toThrow(`Simulated ${stage} failure.`);
+  await expect(service.createItem(input)).rejects.toThrow(
+    stage === 'audit' ? 'Incomplete audit history' : 'Simulated confirmation failure.',
+  );
   expect(await database.client.stockItemRevision.count({ where: { name: input.name } })).toBe(0);
   expect(await database.client.stockItem.count({ where: { revisions: { none: {} } } })).toBe(0);
   expect(await database.client.auditEntryRecord.count({ where: { operationId: input.operationId } })).toBe(0);

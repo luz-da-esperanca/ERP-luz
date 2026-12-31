@@ -137,6 +137,19 @@ describe('Idempotency store (C-03 / OP-02)', () => {
 });
 
 describe('Audit trail (C-03 / RF-ACS-04 / RF-ACS-05 / VAL-10)', () => {
+  it.each([
+    { action: 'CREATE', before: null, after: null },
+    { action: 'CORRECT', before: null, after: { count: 1 } },
+    { action: 'CANCEL', before: { active: true }, after: {} },
+    { action: 'MERGE', before: { passwordHash: 'private' }, after: { status: 'MERGED' } },
+  ] as const)('rejects $action without the relevant state after redaction', async (change) => {
+    const audit = new InMemoryAuditTrail();
+    await expect(audit.record({
+      actorId: 'actor', entityType: 'RECORD', entityId: 'record', reason: 'Update the record.', ...change,
+    })).rejects.toThrow('Incomplete audit history');
+    expect(audit.all()).toEqual([]);
+  });
+
   it('excludes session verifiers from both audit snapshots, including nested headers', async () => {
     const audit = new InMemoryAuditTrail();
     const entry = await audit.record({

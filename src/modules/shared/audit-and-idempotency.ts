@@ -68,6 +68,12 @@ function sanitizeAuditValue(value: unknown): unknown {
   return value;
 }
 
+function requireAuditSnapshot(snapshot: Record<string, unknown> | null | undefined) {
+  const sanitized = sanitizeAuditSnapshot(snapshot);
+  if (!sanitized || Object.keys(sanitized).length === 0) throw new Error('Incomplete audit history');
+  return sanitized;
+}
+
 export function validateAndBuildAuditEntry(
   input: AuditRecordInput,
   clock: () => Date = () => new Date(),
@@ -77,8 +83,8 @@ export function validateAndBuildAuditEntry(
 
   validateFactDate(factDate);
 
-  const trimmedReason = input.reason === null || input.reason === undefined ? null : requireChangeReason(input.reason);
-  if (input.action !== 'CREATE' && trimmedReason === null) requireChangeReason(input.reason);
+  const isCreation = input.action === 'CREATE';
+  const reason = isCreation && input.reason == null ? null : requireChangeReason(input.reason);
 
   return {
     id: generateUuidV7(now.getTime()),
@@ -88,9 +94,9 @@ export function validateAndBuildAuditEntry(
     entityType: input.entityType,
     entityId: input.entityId,
     action: input.action,
-    before: sanitizeAuditSnapshot(input.before),
-    after: sanitizeAuditSnapshot(input.after),
-    reason: trimmedReason,
+    before: isCreation ? sanitizeAuditSnapshot(input.before) : requireAuditSnapshot(input.before),
+    after: requireAuditSnapshot(input.after),
+    reason,
     operationId: input.operationId ?? null,
   };
 }
