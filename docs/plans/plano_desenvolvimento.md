@@ -8,6 +8,7 @@
 - **Principal references:** `docs/PRD-ERP-Luz-da-Esperanca-v1.1.md`, `docs/ERS — ERP Social Luz da Esperança.md`, `docs/team-docs/Product-Backlog-ERP-Geral.md`, `docs/team-docs/Sprint-Planning-ERP-Geral.md`, `docs/contracts/pending-institutional-decisions.md`
 - **Leadership:** Fabricio (`@Fabricio-Fontenele`) and Gabriel (Biel, lead) (`@Gabriel-afk-9`), both implementing, reviewing, and coordinating
 - **Document status:** Work plan for the January technical delivery; it does not replace institutional acceptance, production approval, or the canonical requirements documents
+- **Português (Brasil)** — [Versão em português](./pt-br/plano-desenvolvimento.md)
 
 ---
 

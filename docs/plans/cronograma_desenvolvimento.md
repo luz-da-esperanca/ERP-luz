@@ -6,6 +6,7 @@
 - **Companion document:** [`plano_desenvolvimento.md`](./plano_desenvolvimento.md)
 - **Technical baseline:** `develop` at commit `c9f1a56`
 - **Schedule status:** January targets; capacity must be confirmed in the first working week
+- **Português (Brasil)** — [Versão em português](./pt-br/cronograma-desenvolvimento.md)
 
 ---
 
