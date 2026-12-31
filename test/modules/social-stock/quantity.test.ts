@@ -22,6 +22,18 @@ describe('Exact stock quantities (RF-EST-08 / VAL-05)', () => {
     expect(Quantity.parse('2', pieces).toString()).toBe('2');
   });
 
+  it.each(['', '   ', 'kg', 'UNIT-000001'])('rejects a missing or display-only unit identity (%j)', (id) => {
+    expect(() => Quantity.parse('1', { id, precision: 3 })).toThrow(
+      expect.objectContaining({ errors: [{ field: 'unitId', code: 'INVALID_FORMAT', message: expect.any(String) }] }),
+    );
+  });
+
+  it('recognizes the same catalog UUID regardless of letter case', () => {
+    const unit = { id: '01963000-0000-7000-8000-000000000abc', precision: 3 };
+    const other = { ...unit, id: unit.id.toUpperCase() };
+    expect(Quantity.parse('0.1', unit).add(Quantity.parse('0.2', other)).toString()).toBe('0.300');
+  });
+
   it('blocks cross-unit addition even when both units have the same precision', () => {
     const boxes = { id: '01963000-0000-7000-8000-000000000103', precision: 3 };
     expect(() => Quantity.parse('1', kilograms).add(Quantity.parse('2', boxes))).toThrow();
