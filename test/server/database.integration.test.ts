@@ -518,3 +518,26 @@ it('replays the original project edit for confirmations recorded before normaliz
   await expect(service.updateProject(input)).resolves.toEqual(responseBody);
   await expect(service.updateProject({ ...input, name: 'Different' })).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
 });
+
+it.each([
+  { action: 'CORRECT', before: { count: 1 }, after: { count: 2 } },
+  { action: 'CANCEL', before: { status: 'ACTIVE' }, after: { status: 'CANCELLED' } },
+  { action: 'MERGE', before: { status: 'DUPLICATE' }, after: { mergedIntoId: '01963000-0000-7000-8000-000000000002' } },
+  { action: 'REVERSE', before: { status: 'CONFIRMED' }, after: { status: 'REVERSED' } },
+] as const)('reads the original and revised state after a retroactive $action', async (change) => {
+  const database = createDatabase(connectionString);
+  const entityId = randomUUID();
+  onTestFinished(async () => {
+    await database.client.auditEntryRecord.deleteMany({ where: { entityId } });
+    await database.close();
+  });
+  const recordedAt = '2026-10-27T10:00:00.000Z';
+  const audit = new PrismaAuditTrail(database.client, () => new Date(recordedAt));
+  const input = {
+    ...change, actorId: randomUUID(), entityId, entityType: 'SYNTHETIC_RECORD',
+    operationId: randomUUID(), factDate: '2026-10-21', reason: 'Reconcile a paper record.',
+  };
+  const entry = await audit.record(input);
+  const reader = new PrismaAuditTrail(database.client);
+  expect(await reader.listByEntity(input.entityType, entityId)).toEqual([{ ...input, id: entry.id, recordedAt }]);
+});

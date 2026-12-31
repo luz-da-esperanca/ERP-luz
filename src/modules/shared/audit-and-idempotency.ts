@@ -20,7 +20,10 @@ const SENSITIVE_AUDIT_KEYS = new Set([
   'authorization',
 ]);
 
-export const AUDIT_ACTIONS = ['CREATE', 'UPDATE', 'CLOSE', 'DEACTIVATE', 'UPDATE_PROFILES', 'REVERSE'] as const;
+export const AUDIT_ACTIONS = [
+  'CREATE', 'UPDATE', 'CORRECT', 'CANCEL', 'MERGE', 'REVERSE',
+  'CLOSE', 'DEACTIVATE', 'UPDATE_PROFILES',
+] as const;
 export type AuditAction = typeof AUDIT_ACTIONS[number];
 
 export interface AuditRecordInput {
