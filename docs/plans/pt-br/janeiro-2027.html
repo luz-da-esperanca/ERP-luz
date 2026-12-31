@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ERP Social Luz da Esperança · Janeiro de 2027</title><style>:root{--navy:#132f3b;--jade:#086b62;--line:#ccdcd8;--pale:#edf6f2}*{box-sizing:border-box}html{scroll-padding-top:85px}body{margin:0;font:16px/1.57 system-ui,sans-serif;color:#223d47;background:#fff;overflow-wrap:anywhere}.bar,.wrap,main{width:min(100% - 48px,1050px);margin:auto}header{background:var(--navy);color:white;position:sticky;top:0;z-index:2}.bar,nav,.dates{display:flex}.bar{justify-content:space-between;align-items:center;min-height:64px}.brand,small{font-size:12px;font-weight:750;letter-spacing:1.3px}.brand b{margin:0 6px;color:#e9bd66}nav{gap:24px}nav a,.dates a{color:inherit;text-decoration:none;font-weight:600;font-size:15px}nav a:hover{text-decoration:underline}.hero{background:var(--pale);padding:44px 0 32px}small,h3{color:var(--jade)}.title,h1{font-family:Georgia,serif;letter-spacing:-.025em;line-height:1.1;color:var(--navy)}.title{font-size:clamp(42px,6vw,66px);margin:10px 0}.hero p{max-width:650px;margin:16px 0 24px}.dates{gap:16px}.dates a{flex:1;color:var(--jade);border-top:3px solid var(--jade);padding:10px 0}.dates a:last-child{border-color:#c88b23}.dates a:hover{background:#d9eee7}.dates b{display:block;font-size:23px;color:var(--navy)}article{padding:36px 0 56px;border-bottom:2px solid var(--line)}h1{font-size:clamp(34px,4vw,47px);margin:0 0 16px}h2{line-height:1.24;color:var(--navy);margin:38px 0 16px;font-size:25px;letter-spacing:-.02em}h2 span{font-size:.75em;color:var(--jade);font-weight:600;margin-right:7px}h3{margin:24px 0 8px}p,li{max-width:86ch}li{margin-bottom:6px}ul,ol{padding-left:1.35em}li::marker{color:var(--jade);font-weight:700}a{color:#00635e;text-underline-offset:3px}blockquote{margin:16px 0;padding:10px 18px;background:var(--pale);border-left:4px solid var(--jade)}blockquote p{margin:0}table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.48;margin-bottom:20px}th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--navy);color:#fff;font-weight:650}td:first-child{font-weight:640;width:22%;color:var(--navy)}tr:nth-child(even){background:#f4f8f7}code{font-size:.93em;background:var(--pale);padding:1px 3px}footer{text-align:center;color:var(--jade);padding:28px;font-size:14px}
+@media screen and (max-width:720px){.bar,.wrap,main{width:calc(100% - 32px)}.bar{min-height:52px}.brand{display:none}nav{width:100%;justify-content:space-between;gap:8px}.dates{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 12px}.dates a{font-size:13px}.hero{padding:24px 0 12px}h2{font-size:22px}table,tbody,tr,td{display:block}thead{display:none}tr{margin-bottom:12px;border:1px solid var(--line)}td{padding:8px 12px;border:0}td:first-child{width:100%;background:var(--pale)}td:before{content:attr(data-col);display:block;font-size:12px;font-weight:650;color:var(--jade)}td:first-child:before{display:none}}
+@page{size:A4;margin:16mm 16mm 18mm}
+@media print{body{font-size:10pt;line-height:1.36;print-color-adjust:exact;-webkit-print-color-adjust:exact}header,.hero,footer{display:none}main{width:100%}article{break-before:page;padding:0;border:0}article:first-child{break-before:auto}h1{font-size:24pt}h2{font-size:14pt;margin:16px 0 8px}h3{font-size:11pt;margin:13px 0 5px}p{margin:8px 0}li{margin-bottom:3px}th,td{padding:5px 8px}h1,h2,h3,tr,blockquote{break-inside:avoid}h1,h2,h3{break-after:avoid}p,li{orphans:2;widows:2}table{font-size:9pt;line-height:1.34;margin-bottom:9px}a{text-decoration:none}#parecer-2,#parecer-4,#plano-3,#plano-5,#plano-8,#cronograma-4,#cronograma-6,#cronograma-9{break-before:page;margin-top:0}}
+h1{text-wrap:balance}
+@media print{
+@page{margin:16mm 14mm 17mm}
+p,li{max-width:none}
+h1{font-size:20pt;margin-bottom:8px}blockquote{margin:8px 0;padding:6px 14px}
+table{line-height:1.3}th,td{padding:4px 7px}
+#plano-4{break-before:page;margin-top:0}
+#parecer-4~p,#parecer-4~ul,#plano-8~ul,#cronograma-6~ul{line-height:1.5}
+#cronograma h2{margin-top:12px}
+#cronograma-1~table:nth-of-type(-n+2){font-size:8.75pt;line-height:1.27}
+#cronograma-1~table:nth-of-type(-n+2) td{padding:3px 6px}
+#cronograma-6~ul{line-height:1.35}
+}
+@media print{
+#cronograma>p,#cronograma>ul,#cronograma>blockquote{margin-top:6px;margin-bottom:6px}
+#cronograma>h1~ul:first-of-type,#cronograma>h1~ul:nth-of-type(2){font-size:9.5pt;line-height:1.27}
+#cronograma h1{font-size:18pt}
+}
+@media print{
+#cronograma-10{break-before:page}
+#cronograma-4+table td,#cronograma-5+table td{padding:3px 6px}
+#cronograma-9+table td{padding:7px}
+#cronograma-10~ol>li{margin-bottom:9px}
+#plano-3+ p +table td:nth-child(3){width:27%}
+}
+</style></head>
+<body><header><div class="bar"><div class="brand">LUZ DA ESPERANÇA <b>/</b> ERP SOCIAL</div><nav><a href="#plano">Plano</a><a href="#cronograma">Cronograma</a><a href="#parecer">Revisão</a></nav></div></header>
+<div class="hero"><div class="wrap"><small>PLANEJAMENTO TÉCNICO &nbsp; / &nbsp; JANEIRO 2027</small><div class="title">Plano de desenvolvimento</div>
+<p>Plano e cronograma revisados · Versão 2.1 · Seis desenvolvedores e datas mantidas. Toque em uma data para consultar as entregas da semana.</p>
+<div class="dates"><a href="#cronograma-3"><b>08 jan</b>Capacidade</a><a href="#cronograma-4"><b>15 jan</b>Chamada e estoque</a><a href="#cronograma-5"><b>22 jan</b>Ensaio integrado</a><a href="#cronograma-6"><b>29 jan</b>Demonstração</a></div></div></div>
+<main><article id="plano"><h1>Plano de desenvolvimento de janeiro de 2027</h1>
+<p><strong>ERP Social Luz da Esperança</strong> · 31/12/2026 · Versão 2.1 · Execução e revisão em janeiro</p>
+<blockquote>
+<p>Versão em português do plano revisado. Consulte o <a href="#cronograma">cronograma</a> e o <a href="#parecer">resumo das correções</a>.</p>
+</blockquote>
+<ul>
+<li><strong>Período planejado</strong> — 1º a 31 de janeiro de 2027, com execução de 4 a 29 de janeiro.</li>
+<li><strong>Base técnica</strong> — <code>develop</code> no commit <a href="https://github.com/luz-da-esperanca/ERP-luz/commit/c9f1a5679e80a3dff21cf1069717c541412852a7"><code>c9f1a56</code></a>, com <a href="https://github.com/luz-da-esperanca/ERP-luz/actions/runs/52914464978">todas as verificações de CI aprovadas</a>.</li>
+<li><strong>Documentos substituídos</strong> — <code>PLANO_DESENVOLVIMENTO_ATUALIZADO.md</code> e <code>CRONOGRAMA_DESENVOLVIMENTO_REVISADO.md</code>, ambos de 10/12/2026.</li>
+<li><strong>Referências principais</strong> — <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/PRD-ERP-Luz-da-Esperanca-v1.1.md">PRD</a>, <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/ERS%20%E2%80%94%20ERP%20Social%20Luz%20da%20Esperan%C3%A7a.md">ERS</a>, <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Product-Backlog-ERP-Geral.md">backlog geral</a>, <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Sprint-Planning-ERP-Geral.md">planejamento geral das sprints</a> e <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/contracts/pending-institutional-decisions.md">decisões institucionais pendentes</a>.</li>
+<li><strong>Liderança</strong> — Fabrício (<code>@Fabricio-Fontenele</code>) e Gabriel, o Biel (<code>@Gabriel-afk-9</code>). Ambos desenvolvem, revisam e coordenam.</li>
+<li><strong>Finalidade</strong> — orientar a entrega técnica de janeiro. Continuam valendo os requisitos oficiais e os processos próprios de aceite institucional e autorização para produção.</li>
+</ul>
+<h2 id="plano-1"><span>01</span> Objetivo e ponto de partida</h2>
+<p>Este plano substitui o plano de recuperação de dezembro. A entrega ocorre em 29/01/2027, com contingência até 31/01/2027. A meta é demonstrar uma parte integrada e navegável do produto mínimo viável (MVP), usando exclusivamente dados sintéticos. A conclusão do ERP inteiro continua além desse prazo.</p>
+<p>A equipe parte da situação verificada em <code>develop</code>.</p>
+<ul>
+<li>Os contratos comuns, o monólito executável, o ambiente compartilhado, as seis decisões de arquitetura (ADRs) e o glossário do domínio estão integrados.</li>
+<li>Controle de acesso e sessão (C-02), auditoria e confirmações de operação (C-03), cadastro de famílias, pessoas e vínculos (PB-03/PB-04), catálogo (G-01) e origens de estoque (G-02) estão integrados.</li>
+<li>PB-12 oferece a <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/src/modules/activities/http/projects-routes.ts">API de institutos e projetos</a>. A <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/src/client/navigation/routes.ts">navegação</a> ainda não tem tela de gestão de projetos. Em PB-13, demonstrar como o operador seleciona um projeto existente.</li>
+<li>A primeira sprint e o ciclo 1 estão tecnicamente encerrados, com as evidências de revisão consolidadas em <code>develop</code>.</li>
+<li>A <a href="https://github.com/luz-da-esperanca/ERP-luz/issues/11">issue #11</a> e a <a href="https://github.com/luz-da-esperanca/ERP-luz/pull/28">PR #28</a> mantêm o C-01 formalmente aberto. Falta a revisão de Fabrício. A ratificação permanece pendente.</li>
+<li>As tarefas encerradas na S1 cobrem o primeiro ciclo. Ainda resta uma parcela significativa do projeto.</li>
+</ul>
+<h2 id="plano-2"><span>02</span> Meta de janeiro</h2>
+<p>Demonstrar, com dados sintéticos, um fluxo integrado que percorra as seguintes etapas.</p>
+<ol>
+<li>Cadastro e busca → blocos permitidos da ficha social.</li>
+<li>Atividades e participação → chamada → frequência e aptidão.</li>
+<li>Atendimentos pontuais → estoque → entrega atômica → estorno.</li>
+<li>Histórico e relatórios consolidados → ensaio operacional → demonstração.</li>
+</ol>
+<p>A <strong>demonstração final está prevista para 29/01/2027</strong>. O registro da entrega deve indicar as verificações efetivamente executadas e os bloqueios ainda abertos.</p>
+<p>A entrega não autoriza o uso em produção, a desativação do Bússola Social ou o uso de dados pessoais reais. As decisões institucionais seguem seus processos de aprovação.</p>
+<h2 id="plano-3"><span>03</span> Equipe e responsabilidades</h2>
+<p>Janeiro tem <strong>seis desenvolvedores</strong>. Fabrício trabalha com Gabriel (dev). Gabriel (Biel) trabalha com Erick, Felipe e Paulo. Os dois líderes desenvolvem, revisam PRs e coordenam a integração dentro das mesmas horas semanais. Esta escala e o <a href="#cronograma">cronograma de janeiro</a> substituem a dedicação exclusiva à revisão, as atribuições e as datas do planejamento anterior. O backlog continua valendo para dependências e aceite.</p>
+<table>
+<thead>
+<tr>
+<th>Desenvolvedor</th>
+<th>Implementação em janeiro</th>
+<th>Revisões previstas</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Desenvolvedor"><strong>Fabrício (líder)</strong></td><td data-col="Implementação em janeiro">Chamada no celular (PB-15), correções, frequência, política e aptidão (PB-17 a PB-20).</td><td data-col="Revisões previstas">PB-06, PB-13 e PB-14, PB-16, C-05, C-07 e C-08.</td></tr>
+<tr><td data-col="Desenvolvedor"><strong>Gabriel (Biel, líder)</strong></td><td data-col="Implementação em janeiro">Atividades e participação (PB-13 e PB-14), presença fora da lista (PB-16), integração de aptidão e entregas (C-04), histórico consolidado (C-05).</td><td data-col="Revisões previstas">PB-15, PB-17 a PB-20, G-12.</td></tr>
+<tr><td data-col="Desenvolvedor"><strong>Gabriel (dev)</strong></td><td data-col="Implementação em janeiro">Busca e vínculos (PB-05 e PB-06), detalhes, versões e proteção da ficha (PB-09 a PB-11), listagens de aptidão (PB-21), histórico (PB-23), mapeamento e importação condicionada do Bússola (C-07 e C-08).</td><td data-col="Revisões previstas">PB-07, G-04 e G-05, G-15, C-04.</td></tr>
+<tr><td data-col="Desenvolvedor"><strong>Erick</strong></td><td data-col="Implementação em janeiro">Dados domiciliares e econômicos (PB-08), atendimentos (G-03), lotes e saldo (G-07), preparação e confirmação (G-10 e G-11), estorno (G-13).</td><td data-col="Revisões previstas">PB-05, PB-21, G-08 e G-09, C-09.</td></tr>
+<tr><td data-col="Desenvolvedor"><strong>Felipe</strong></td><td data-col="Implementação em janeiro">Numerações por pessoa (PB-07), inventário e transferências do Bazar (G-08 e G-09), transações e idempotência (G-11), relatórios de estoque e entregas (G-14), alcance (C-06).</td><td data-col="Revisões previstas">PB-08, PB-23, G-03, G-06 e G-07, G-13.</td></tr>
+<tr><td data-col="Desenvolvedor"><strong>Paulo</strong></td><td data-col="Implementação em janeiro">Visitas e correções (G-04 e G-05), entrada de estoque (G-06), exceções de entrega (G-12), histórico (G-15), operação (C-09).</td><td data-col="Revisões previstas">PB-09 a PB-11, G-10 e G-11, G-14, C-06.</td></tr>
+</tbody>
+</table>
+<p>Os dois líderes preparam as evidências de C-10 e coordenam a integração. Felipe revisa o conjunto de evidências.</p>
+<h3>Revisão independente</h3>
+<p>Fabrício implementa PB-15 e Biel revisa. Biel implementa PB-16 e Fabrício revisa. Manter as PRs separadas. Definir um revisor independente antes de implementar. Se o revisor contribuir com a mudança, outro desenvolvedor sem participação assume a revisão. Isso também vale para o trabalho conjunto dos dois líderes, inclusive C-04.</p>
+<h3>Formação dos novos integrantes</h3>
+<p>Carlos, Maira, Gessi, Andre e Brenda participam de uma trilha supervisionada de aprendizagem, qualidade e interface (QA/UI). Nesta etapa, ficam fora da capacidade de desenvolvimento.</p>
+<ul>
+<li>Conhecer o domínio e configurar o ambiente.</li>
+<li>Preparar roteiros com dados sintéticos e realizar testes exploratórios.</li>
+<li>Avaliar formulários, acessibilidade e usabilidade no celular.</li>
+<li>Coletar evidências e registrar problemas.</li>
+<li>Apoiar a documentação do usuário e o material de capacitação.</li>
+</ul>
+<p>Eles não assumem sozinhos regras críticas de negócio, transações de entrega, autorização ou migrações. Também não ficam responsáveis por aprovações formais de PRs.</p>
+<h2 id="plano-4"><span>04</span> Escopo de janeiro</h2>
+<h3>MVP técnico integrado</h3>
+<table>
+<thead>
+<tr>
+<th>Frente</th>
+<th>Itens previstos</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Frente">Cadastro e histórico</td><td data-col="Itens previstos">PB-05, PB-06, PB-07 e PB-23.</td></tr>
+<tr><td data-col="Frente">Ficha social</td><td data-col="Itens previstos">PB-08, PB-09, PB-10 e PB-11. Os campos sensíveis permanecem desabilitados enquanto houver decisões pendentes.</td></tr>
+<tr><td data-col="Frente">Atividades, participação e chamada</td><td data-col="Itens previstos">PB-13, PB-14, PB-15, PB-16, PB-17 e PB-18.</td></tr>
+<tr><td data-col="Frente">Aptidão</td><td data-col="Itens previstos">PB-19, PB-20 e PB-21.</td></tr>
+<tr><td data-col="Frente">Atendimentos, estoque e entregas</td><td data-col="Itens previstos">G-03, G-04, G-05, G-06, G-07, G-08, G-09, G-10, G-11, G-12, G-13, G-14 e G-15.</td></tr>
+<tr><td data-col="Frente">Integração entre frentes</td><td data-col="Itens previstos">C-04, C-05, C-06, C-09 e preparação de C-10.</td></tr>
+<tr><td data-col="Frente">Mapeamento da migração</td><td data-col="Itens previstos">C-07. C-08 depende da disponibilidade de uma fonte autorizada.</td></tr>
+</tbody>
+</table>
+<h3>Itens condicionados ou adiados</h3>
+<ul>
+<li>Manter saúde, religião e demais campos sensíveis desabilitados até a aprovação das decisões aplicáveis.</li>
+<li>Manter a proibição de dados pessoais reais até a aprovação das decisões institucionais e de proteção de dados pertinentes à LGPD.</li>
+<li>Declarar a migração do Bússola concluída somente com fonte real, identificadores estáveis e conciliação dos dados. O ensaio sintético é insuficiente.</li>
+<li>F-R01 ainda exige conciliação de escopo conforme RF-CAD-07. Não há previsão de fusão automática de pessoas ou famílias.</li>
+<li>Os itens de reserva F-R02 a F-R06, G-R01 a G-R04, C-R01 e C-R02 ficam fora do compromisso de janeiro.</li>
+<li>A entrada em produção, a desativação do Bússola e o aceite institucional final seguem processos próprios.</li>
+</ul>
+<h3>Fora do escopo</h3>
+<p>O PRD exclui doações financeiras e CRM, vendas comerciais e caixa do Bazar, Escola Espírita e prontuários clínicos.</p>
+<h2 id="plano-5"><span>05</span> Caminho crítico</h2>
+<p>O <a href="#cronograma">cronograma, seção 9</a> detalha os pré-requisitos. Preparar interfaces e consultas com contratos acordados e verificar com os módulos integrados e dados sintéticos.</p>
+<ul>
+<li><strong>Chamada.</strong> PB-15 libera PB-16 e PB-17 em paralelo. PB-17 alimenta frequência (PB-18) e aptidão (PB-20).</li>
+<li><strong>Entrega.</strong> Biel coordena a <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/contracts/eligibility-and-delivery.md">proposta de C-04</a>. Fabrício e Erick registram o acordo entre as frentes antes da integração. Validar com PB-20, G-11 e G-12.</li>
+<li><strong>Relatórios.</strong> Ensaiar confirmação e estorno no início da semana 3. G-13 alimenta G-14 e G-15. Gabriel (dev) entrega PB-23 para Biel integrar com G-15 em C-05 antes de Felipe consolidar C-06.</li>
+<li><strong>Aceite.</strong> Os dois líderes preparam as evidências de C-10. O aceite completo exige C-08 mesmo que a demonstração sintética ocorra com migração pendente.</li>
+</ul>
+<h2 id="plano-6"><span>06</span> Requisitos de engenharia</h2>
+<p>Toda mudança de comportamento segue o fluxo do repositório.</p>
+<ol>
+<li>Escrever primeiro o teste de comportamento e confirmar que ele falha.</li>
+<li>Implementar somente o necessário para o teste passar.</li>
+<li>Refatorar preservando o comportamento.</li>
+<li>Executar as suítes pertinentes de testes unitários, HTTP e de integração.</li>
+<li>Manter os manipuladores do Fastify enxutos e as regras de negócio nas camadas internas.</li>
+<li>Versionar cada mudança de esquema por meio de migrações do Prisma.</li>
+<li>Aplicar autorização no servidor em toda operação protegida, inclusive buscas, relatórios e exportações.</li>
+<li>Reutilizar os mecanismos de transação, auditoria e confirmação de operação nas gravações protegidas.</li>
+<li>Impedir saldo negativo, operações atômicas parciais, confirmações duplicadas e sobrescrita silenciosa de dados.</li>
+<li>Usar apenas dados sintéticos enquanto as decisões institucionais estiverem pendentes.</li>
+</ol>
+<h2 id="plano-7"><span>07</span> Critérios de conclusão de cada entrega</h2>
+<ul>
+<li>A equipe demonstra o atendimento aos critérios de aceite dos itens afetados.</li>
+<li>Existem testes unitários e de integração pertinentes, todos aprovados.</li>
+<li>A checagem de tipos, o lint e o build passam.</li>
+<li>A PR segue o Git Flow e tem <code>develop</code> como destino.</li>
+<li>Uma pessoa independente da autoria aprova a alteração.</li>
+<li>As evidências ligam a implementação aos requisitos aplicáveis de funcionalidade (RF), aceite (AC), validação (VAL) e operação (OP).</li>
+<li>A entrega está livre de código temporário, segredos, dados pessoais reais e regras institucionais inventadas.</li>
+</ul>
+<h2 id="plano-8"><span>08</span> Riscos e respostas</h2>
+<table>
+<thead>
+<tr>
+<th>Risco</th>
+<th>Resposta prevista</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Risco">Trabalho acima da capacidade</td><td data-col="Resposta prevista">Conferir horas por pessoa em 08/01. Redistribuir tarefas e registrar critérios em risco sem deslocar marcos nem consumir a estabilização.</td></tr>
+<tr><td data-col="Risco">Sobrecarga dos líderes com revisão e implementação</td><td data-col="Resposta prevista">Reservar horários de revisão e repassar atividades não críticas a outros desenvolvedores.</td></tr>
+<tr><td data-col="Risco">Política de aptidão ainda indefinida</td><td data-col="Resposta prevista">Manter o motor parametrizável, identificar as políticas sintéticas nos testes e devolver <strong>Pendente</strong> se faltar política ou evidência suficiente.</td></tr>
+<tr><td data-col="Risco">Fonte do Bússola indisponível</td><td data-col="Resposta prevista">Registrar os bloqueios de C-07 e C-08. Manter a migração pendente mesmo após ensaio sintético.</td></tr>
+<tr><td data-col="Risco">Integração deixada para a última semana</td><td data-col="Resposta prevista">Exigir uma versão candidata e um ensaio de ponta a ponta em 22/01.</td></tr>
+<tr><td data-col="Risco">Formação dos novos integrantes interfere no caminho crítico</td><td data-col="Resposta prevista">Manter as atividades supervisionadas, fora das dependências críticas e baseadas em cenários sintéticos.</td></tr>
+<tr><td data-col="Risco">Expansão para CRM, comércio do Bazar, escola ou prontuários</td><td data-col="Resposta prevista">Tratar a proposta como solicitação de mudança fora do compromisso de janeiro.</td></tr>
+</tbody>
+</table>
+<h2 id="plano-9"><span>09</span> Acompanhamento e controle de mudanças</h2>
+<ul>
+<li>Realizar verificações semanais em <strong>08/01, 15/01 e 22/01</strong>.</li>
+<li>Congelar o escopo no ensaio de 22/01. Reservar 25 a 29/01 para estabilização, documentação, ensaio e demonstração. Somente de 25 a 27/01 os dois líderes podem aprovar juntos uma funcionalidade excepcional. Registrar impacto e testes. A PR continua exigindo revisão independente.</li>
+<li>Manter todas as datas fixas. Se algum critério obrigatório falhar, registrar a demonstração de 29/01 como parcial.</li>
+<li>Registrar o responsável e o impacto de cada impedimento. Manter a situação real visível até sua resolução.</li>
+<li>Usar o <a href="#cronograma">cronograma de desenvolvimento</a> para consultar os períodos de execução e os critérios de cada marco.</li>
+</ul>
+</article><article id="cronograma"><h1>Cronograma de desenvolvimento de janeiro de 2027</h1>
+<p><strong>ERP Social Luz da Esperança</strong> · 31/12/2026 · Versão 2.1 · Execução e revisão em janeiro</p>
+<blockquote>
+<p>Versão em português do cronograma revisado. Consulte o <a href="#plano">plano</a> e o <a href="#parecer">resumo das correções</a>.</p>
+</blockquote>
+<ul>
+<li><strong>Execução</strong> — 04 a 29/01/2027, com registros de contingência até 31/01.</li>
+<li><strong>Base técnica</strong> — <code>develop</code> no commit <a href="https://github.com/luz-da-esperanca/ERP-luz/commit/c9f1a5679e80a3dff21cf1069717c541412852a7"><code>c9f1a56</code></a>.</li>
+<li><strong>Situação</strong> — metas para janeiro. A equipe deve confirmar sua disponibilidade na primeira semana de trabalho.</li>
+</ul>
+<h2 id="cronograma-1"><span>01</span> Período e capacidade prevista</h2>
+<p>As datas são fixas. A demonstração ocorre na <strong>sexta-feira, 29/01/2027</strong>. O último fim de semana fica fora da capacidade prevista.</p>
+<ul>
+<li>Seis desenvolvedores, incluindo os líderes, com estimativa de 6 a 8 horas semanais por pessoa, somam <strong>108 a 144 horas brutas</strong> até 22/01 e <strong>36 a 48 horas</strong> para estabilização. Total de <strong>144 a 192 horas</strong>.</li>
+<li>Até 08/01, comparar o trabalho restante com as horas por pessoa após revisão, coordenação, mentoria, integração e correções. Redistribuir tarefas quando necessário. Registrar critérios pendentes e impacto em cada marco.</li>
+<li>Os cinco novos integrantes apoiam QA/UI com supervisão, fora dessa estimativa.</li>
+</ul>
+<h2 id="cronograma-2"><span>02</span> Semana 0 · 1º a 3 de janeiro</h2>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Atividade</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Data">01/01</td><td data-col="Atividade">Feriado, sem trabalho obrigatório.</td><td data-col="Resultado esperado">Nenhuma entrega prevista.</td></tr>
+<tr><td data-col="Data">02 e 03/01</td><td data-col="Atividade">Leitura opcional do plano e das notas de preparação.</td><td data-col="Resultado esperado">Equipe pronta para começar em 04/01.</td></tr>
+</tbody>
+</table>
+<p>Nenhum marco depende de trabalho nesse período.</p>
+<h2 id="cronograma-3"><span>03</span> Semana 1 · 4 a 8 de janeiro</h2>
+<table>
+<thead>
+<tr>
+<th>Frente</th>
+<th>Responsabilidade principal</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Frente">Conclusão da revisão de C-01</td><td data-col="Responsabilidade principal">Fabrício revisa a <a href="https://github.com/luz-da-esperanca/ERP-luz/pull/28">PR #28</a> e a <a href="https://github.com/luz-da-esperanca/ERP-luz/issues/11">issue #11</a>. Biel registra o resultado sem presumir aprovação.</td><td data-col="Resultado esperado">C-01 encerrado ou bloqueio remanescente documentado.</td></tr>
+<tr><td data-col="Frente">Busca e vínculos cadastrais</td><td data-col="Responsabilidade principal">Gabriel (dev)</td><td data-col="Resultado esperado">PB-05 e PB-06 integrados.</td></tr>
+<tr><td data-col="Frente">Numerações e ficha</td><td data-col="Responsabilidade principal">Felipe (PB-07) e Erick (PB-08)</td><td data-col="Resultado esperado">Verificar numerações por pessoa e integrar dados domiciliares após PB-06. Proteger desde a primeira gravação.</td></tr>
+<tr><td data-col="Frente">Atividades e participação</td><td data-col="Responsabilidade principal">Biel</td><td data-col="Resultado esperado">Demonstrar seleção de projeto em PB-13 e integrar PB-14 após PB-06.</td></tr>
+<tr><td data-col="Frente">Entrada de estoque</td><td data-col="Responsabilidade principal">Paulo</td><td data-col="Resultado esperado">Persistir entrada de G-06 com catálogo e origens existentes antes de G-07.</td></tr>
+<tr><td data-col="Frente">Contratos</td><td data-col="Responsabilidade principal">Fabrício e Biel</td><td data-col="Resultado esperado">Confirmar interfaces de PB-15, histórico e relatórios.</td></tr>
+<tr><td data-col="Frente"><a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/contracts/eligibility-and-delivery.md">Proposta de C-04</a></td><td data-col="Responsabilidade principal">Biel coordena Fabrício (PB-20) e Erick (G-10 e G-11)</td><td data-col="Resultado esperado">Registrar as duas decisões sobre entradas, evidências permitidas, versões e falhas. Gabriel (dev) revisa.</td></tr>
+<tr><td data-col="Frente">Integração dos novos participantes</td><td data-col="Responsabilidade principal">Todos os novos integrantes com os respectivos mentores</td><td data-col="Resultado esperado">Ambiente preparado, apresentação do domínio e primeiros roteiros de QA com dados sintéticos.</td></tr>
+</tbody>
+</table>
+<p><strong>Marco de 08/01.</strong> Verificar PB-05 a PB-08, PB-13, PB-14 e G-06. Confirmar horas e revisores. Registrar bloqueios de C-01 ou C-04 antes de usar os acordos.</p>
+<h2 id="cronograma-4"><span>04</span> Semana 2 · 11 a 15 de janeiro</h2>
+<table>
+<thead>
+<tr>
+<th>Frente</th>
+<th>Responsabilidade principal</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Frente">Ficha social</td><td data-col="Responsabilidade principal">Gabriel (dev)</td><td data-col="Resultado esperado">Integrar PB-09 a PB-11 com campos sensíveis desabilitados.</td></tr>
+<tr><td data-col="Frente">Chamada no celular</td><td data-col="Responsabilidade principal">Fabrício, com revisão de Biel</td><td data-col="Resultado esperado">Integrar PB-15 antes de PB-16 e PB-17.</td></tr>
+<tr><td data-col="Frente">Presença fora da lista</td><td data-col="Responsabilidade principal">Biel, com revisão de Fabrício</td><td data-col="Resultado esperado">Integrar PB-16 com cadastro mínimo.</td></tr>
+<tr><td data-col="Frente">Correções e política</td><td data-col="Responsabilidade principal">Fabrício</td><td data-col="Resultado esperado">Integrar PB-17 e versionar PB-19. Preparar PB-20 para usar PB-06, PB-17 e PB-19.</td></tr>
+<tr><td data-col="Frente">Atendimentos e estoque</td><td data-col="Responsabilidade principal">Erick (G-03 e G-07), Paulo (G-04 e G-05), Felipe (G-08 e G-09)</td><td data-col="Resultado esperado">Integrar atendimentos e estoque. Verificar unicidade da referência do Bazar.</td></tr>
+<tr><td data-col="Frente">Histórico e relatórios</td><td data-col="Responsabilidade principal">Gabriel (dev) em PB-21 e PB-23, Biel em C-05, Felipe em G-14 e C-06, Paulo em G-15 e C-09</td><td data-col="Resultado esperado">Preparar consultas, contratos de dados e ensaio operacional.</td></tr>
+<tr><td data-col="Frente">Formação</td><td data-col="Responsabilidade principal">Mentores</td><td data-col="Resultado esperado">Executar roteiros sintéticos de cadastro, chamada e estoque.</td></tr>
+</tbody>
+</table>
+<p><strong>Marco de 15/01.</strong> Demonstrar chamada no celular, correção com motivo, cancelamento com histórico, política versionada, vínculos por data e saldo disponível. Conferir pré-requisitos para integrar entregas.</p>
+<h2 id="cronograma-5"><span>05</span> Semana 3 · 18 a 22 de janeiro</h2>
+<table>
+<thead>
+<tr>
+<th>Frente</th>
+<th>Responsabilidade principal</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Frente">Frequência e aptidão</td><td data-col="Responsabilidade principal">Fabrício</td><td data-col="Resultado esperado">Integrar PB-18 e PB-20.</td></tr>
+<tr><td data-col="Frente">Listagens e histórico</td><td data-col="Responsabilidade principal">Gabriel (dev)</td><td data-col="Resultado esperado">Integrar PB-21 após PB-20 e PB-23 após PB-18.</td></tr>
+<tr><td data-col="Frente">Confirmação e estorno</td><td data-col="Responsabilidade principal">Erick, com Felipe em G-11</td><td data-col="Resultado esperado">Ensaiar G-10, G-11 atômico e G-13 no início da semana para alimentar relatórios.</td></tr>
+<tr><td data-col="Frente">Exceções de entrega</td><td data-col="Responsabilidade principal">Paulo</td><td data-col="Resultado esperado">Validar G-12 conforme LAC-03. Uma justificativa sozinha não autoriza exceção.</td></tr>
+<tr><td data-col="Frente">Aptidão e entregas</td><td data-col="Responsabilidade principal">Biel com Fabrício, Erick, Felipe e Paulo</td><td data-col="Resultado esperado">Testar C-04 com serviço real, três estados, datas históricas, evidência alterada e indisponibilidade.</td></tr>
+<tr><td data-col="Frente">Histórico e alcance</td><td data-col="Responsabilidade principal">Paulo (G-15), Biel (C-05), Felipe (G-14 e C-06)</td><td data-col="Resultado esperado">Conciliar totais após estorno com dados dos módulos integrados.</td></tr>
+<tr><td data-col="Frente">Bússola</td><td data-col="Responsabilidade principal">Gabriel (dev)</td><td data-col="Resultado esperado">Mapear exportação e corte em C-07 ou registrar lacunas. Verificar autorização da fonte e horas restantes antes de C-08. Preservar PB-23 e documentar bloqueios.</td></tr>
+<tr><td data-col="Frente">Operação e aceite</td><td data-col="Responsabilidade principal">Paulo (C-09) e os dois líderes (preparação de C-10)</td><td data-col="Resultado esperado">Ensaiar backup e restauração. Reunir evidências e identificar critérios pendentes.</td></tr>
+<tr><td data-col="Frente">Formação</td><td data-col="Responsabilidade principal">Mentores</td><td data-col="Resultado esperado">Coletar evidências de cenários sintéticos de ponta a ponta e uso no celular.</td></tr>
+</tbody>
+</table>
+<p><strong>Marco de 22/01.</strong> Ensaiar a versão candidata de ponta a ponta. Registrar concorrência, repetição, reversão de falhas, estorno, negação de acesso, totais e bloqueios. Congelar o escopo.</p>
+<h2 id="cronograma-6"><span>06</span> Estabilização · 25 a 29 de janeiro</h2>
+<table>
+<thead>
+<tr>
+<th>Período</th>
+<th>Atividade</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Período">25 a 27/01</td><td data-col="Atividade">Corrigir bloqueios do ensaio. Somente neste período os dois líderes podem aprovar juntos uma funcionalidade excepcional, com impacto e testes registrados.</td><td data-col="Resultado esperado">Revisão independente da PR e testes de regressão aprovados nos fluxos afetados.</td></tr>
+<tr><td data-col="Período">28/01</td><td data-col="Atividade">Revisão final, manual de operação, notas de capacitação e roteiro da demonstração.</td><td data-col="Resultado esperado">Conjunto de evidências pronto.</td></tr>
+<tr><td data-col="Período">29/01</td><td data-col="Atividade">Demonstração técnica e registro da entrega.</td><td data-col="Resultado esperado">Os dois líderes registram versão, verificações e bloqueios. Se faltar algum critério obrigatório, registrar demonstração parcial.</td></tr>
+</tbody>
+</table>
+<h2 id="cronograma-7"><span>07</span> Contingência · 30 e 31 de janeiro</h2>
+<p>Reservar o fim de semana para registros de encerramento ou uma correção inevitável. O planejamento não contabiliza horas de desenvolvimento nessas datas.</p>
+<ul>
+<li>Se uma integração crítica falhar após 29/01, registrar o incidente, o responsável e o impacto, mantendo fiel o relato da entrega.</li>
+<li>Durante a contingência, não ampliar o escopo, declarar a migração concluída ou autorizar a entrada em produção.</li>
+</ul>
+<h2 id="cronograma-8"><span>08</span> Ritmo de trabalho</h2>
+<ul>
+<li>Fazer atualizações diárias breves sobre progresso e bloqueios, presencialmente ou de forma assíncrona.</li>
+<li>Integrar as mudanças ao longo da semana para reduzir o risco de concentrar a integração no último dia.</li>
+<li>Reservar tempo de desenvolvimento e revisão para os dois líderes. Seguir a <a href="#plano">escala do plano</a> e substituir o revisor se ele contribuir na PR.</li>
+<li>Direcionar as PRs para <code>develop</code>. A integração exige CI aprovada e revisão por alguém que não participou da autoria.</li>
+<li>Seguir a seção 6 durante a estabilização. Após 27/01 não há exceções para novas funcionalidades.</li>
+</ul>
+<h2 id="cronograma-9"><span>09</span> Pré-requisitos para avançar</h2>
+<table>
+<thead>
+<tr>
+<th>Dependência</th>
+<th>Condição para avançar</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Dependência">PB-06 → PB-08 → PB-09</td><td data-col="Condição para avançar">Vínculos históricos antes dos dados domiciliares e das necessidades declaradas.</td></tr>
+<tr><td data-col="Dependência">PB-08 + PB-09 → PB-10</td><td data-col="Condição para avançar">PB-11 pode avançar após PB-08. Proteger a primeira gravação.</td></tr>
+<tr><td data-col="Dependência">PB-06 + PB-13 → PB-14</td><td data-col="Condição para avançar">Usar PB-04 e a API de projetos de PB-12 para atividades.</td></tr>
+<tr><td data-col="Dependência">PB-14 → PB-15</td><td data-col="Condição para avançar">PB-16 e PB-17 podem avançar em paralelo após PB-15.</td></tr>
+<tr><td data-col="Dependência">PB-06 + PB-17 + PB-19 → PB-20</td><td data-col="Condição para avançar">PB-13 libera PB-19, PB-17 libera PB-18 e PB-20 libera PB-21.</td></tr>
+<tr><td data-col="Dependência">PB-13 → G-03</td><td data-col="Condição para avançar">G-04 e G-05 dependem de G-03.</td></tr>
+<tr><td data-col="Dependência">G-06 → G-07</td><td data-col="Condição para avançar">G-08 exige G-07. G-09 exige G-06 e G-07.</td></tr>
+<tr><td data-col="Dependência">PB-09 + PB-20 + G-07 → G-10</td><td data-col="Condição para avançar">Usar PB-04, necessidades, aptidão oficial e saldo disponível.</td></tr>
+<tr><td data-col="Dependência">G-10 + G-03 → G-11</td><td data-col="Condição para avançar">Confirmar com C-03 antes de estornar em G-13.</td></tr>
+<tr><td data-col="Dependência">PB-20 + G-11 + G-12 → C-04</td><td data-col="Condição para avançar">G-12 exige G-10 e PB-20. Usar o serviço real.</td></tr>
+<tr><td data-col="Dependência">PB-23 + G-15 → C-05</td><td data-col="Condição para avançar">PB-23 exige PB-06, PB-10 e PB-18. G-15 exige G-05, G-11 e G-13.</td></tr>
+<tr><td data-col="Dependência">C-05 + PB-18 + PB-21 + G-14 → C-06</td><td data-col="Condição para avançar">G-14 exige G-08, G-09, G-11 e G-13.</td></tr>
+<tr><td data-col="Dependência">C-07 → C-08</td><td data-col="Condição para avançar">Exigir PB-06, PB-10, PB-17, G-05, G-11, G-08, fonte autorizada, IDs estáveis e regras de corte. Conciliar antes do aceite.</td></tr>
+<tr><td data-col="Dependência">C-10</td><td data-col="Condição para avançar">Aceite completo exige C-04, C-05, C-06, C-08, C-09 e G-13.</td></tr>
+</tbody>
+</table>
+<h2 id="cronograma-10"><span>10</span> Trilha dos novos integrantes</h2>
+<table>
+<thead>
+<tr>
+<th>Período</th>
+<th>Atividade</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Período">Semana 1</td><td data-col="Atividade">Integração à equipe, acesso ao ambiente com dados sintéticos, glossário e primeiros roteiros de QA do cadastro.</td></tr>
+<tr><td data-col="Período">Semana 2</td><td data-col="Atividade">Roteiros de chamada e estoque, observações de usabilidade dos formulários e registro de problemas.</td></tr>
+<tr><td data-col="Período">Semana 3</td><td data-col="Atividade">Cenários sintéticos de ponta a ponta, verificações em celular e coleta de evidências.</td></tr>
+<tr><td data-col="Período">Estabilização</td><td data-col="Atividade">Apoio à regressão, às notas de treinamento e à demonstração.</td></tr>
+</tbody>
+</table>
+<p>A equipe supervisiona todas essas atividades e nenhuma delas bloqueia o desenvolvimento. Os desenvolvedores continuam responsáveis pelos testes e pela revisão formal.</p>
+<h2 id="cronograma-11"><span>11</span> Critérios de aceite técnico em 29/01</h2>
+<p>A entrega de janeiro exige o cumprimento das oito condições abaixo.</p>
+<ol>
+<li>O fluxo integrado funciona em ambiente navegável com dados sintéticos.</li>
+<li>Os testes unitários e de integração pertinentes, a checagem de tipos, o lint e o build foram executados e aprovados.</li>
+<li>As operações protegidas exigem autorização no servidor, auditoria e confirmação de operação.</li>
+<li>A entrega atômica, a repetição da confirmação, a concorrência pelo saldo e o estorno funcionam conforme os requisitos.</li>
+<li>A aptidão preserva evidências e retorna <strong>Pendente</strong> se faltar política ou evidência suficiente. Uma falha técnica informa indisponibilidade sem alterar estoque.</li>
+<li>Os relatórios explicam os totais, evitam dupla contagem e respeitam os perfis de acesso.</li>
+<li>Documentar o ensaio de backup e restauração. Conferir também HTTPS, proteção das cópias, contingência em papel e manual para concluir C-09.</li>
+<li>Todo bloqueio em aberto tem responsável e impacto explícitos.</li>
+</ol>
+<p>A demonstração sintética não conclui C-08 nem o aceite institucional de C-10. A entrada em produção e a desativação do Bússola exigem autorizações próprias.</p>
+</article><article id="parecer"><h1>Revisão do planejamento de janeiro de 2027</h1>
+<p><strong>ERP Social Luz da Esperança</strong> · 31/12/2026 · Versão 2.1 · <a href="#plano">Plano</a> · <a href="#cronograma">Cronograma</a></p>
+<p><strong>Demonstração em 29/01, com seis desenvolvedores.</strong> Na frente de Fabrício trabalham ele e Gabriel (dev). Na de Gabriel (Biel) trabalham ele, Erick, Felipe e Paulo. Fabrício e Biel desenvolvem, revisam e coordenam. Cada pessoa entra uma única vez no cálculo de horas.</p>
+<h2 id="parecer-1"><span>01</span> Distribuição do trabalho e correções</h2>
+<table>
+<thead>
+<tr>
+<th>Frente</th>
+<th>Execução</th>
+<th>Revisão e conferência</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Frente">Chamada</td><td data-col="Execução">Fabrício implementa PB-15 no celular. Biel implementa PB-16 para presença fora da lista.</td><td data-col="Revisão e conferência">Biel revisa PB-15 e Fabrício revisa PB-16. Abrir PRs separadas. Se ambos contribuírem, outro desenvolvedor independente revisa.</td></tr>
+<tr><td data-col="Frente">Cadastro e ficha</td><td data-col="Execução">Felipe cuida das numerações (PB-07). Erick integra dados domiciliares e econômicos (PB-08) após PB-06. Gabriel (dev) assume PB-09 a PB-11 e a listagem PB-21.</td><td data-col="Revisão e conferência">Gabriel (dev) revisa PB-07, Felipe revisa PB-08, Paulo revisa PB-09 a PB-11 e Erick revisa PB-21.</td></tr>
+<tr><td data-col="Frente">Estoque</td><td data-col="Execução">Paulo persiste a entrada G-06 antes da consulta de lotes em G-07, de Erick.</td><td data-col="Revisão e conferência">Felipe revisa os dois itens. Conferir origem, quantidade e saldo disponível.</td></tr>
+<tr><td data-col="Frente">Histórico e alcance</td><td data-col="Execução">Gabriel (dev) prepara PB-23 na semana 2 e integra na semana 3. Paulo fornece G-15. Biel consolida C-05 e Felipe entrega C-06.</td><td data-col="Revisão e conferência">Felipe revisa PB-23, Gabriel (dev) revisa G-15, Fabrício revisa C-05 e Paulo revisa C-06.</td></tr>
+<tr><td data-col="Frente">Aptidão e entregas</td><td data-col="Execução">Biel coordena C-04. Fabrício e Erick registram o acordo entre PB-20 e G-10/G-11 até 08/01 ou apontam o bloqueio.</td><td data-col="Revisão e conferência">Gabriel (dev) revisa o <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/contracts/eligibility-and-delivery.md">contrato em proposta</a> e a integração. Testar com o serviço real até 22/01.</td></tr>
+<tr><td data-col="Frente">Projetos</td><td data-col="Execução">PB-12 tem <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/src/modules/activities/http/projects-routes.ts">API</a>. A <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/src/client/navigation/routes.ts">navegação</a> ainda não tem tela de gestão de projetos.</td><td data-col="Revisão e conferência">Em PB-13, Biel demonstra como selecionar um projeto existente. Fabrício revisa.</td></tr>
+<tr><td data-col="Frente">Estabilização</td><td data-col="Execução">Congelar o escopo em 22/01. De 25 a 27/01, qualquer funcionalidade excepcional exige aprovação conjunta dos líderes, impacto e testes registrados.</td><td data-col="Revisão e conferência">A revisão da PR continua independente. Em 28 e 29/01 não entram novas funcionalidades.</td></tr>
+</tbody>
+</table>
+<p><strong>Primeira ação de Fabrício.</strong> Revisar a <a href="https://github.com/luz-da-esperanca/ERP-luz/pull/28">PR #28</a> e registrar na <a href="https://github.com/luz-da-esperanca/ERP-luz/issues/11">issue #11</a> a decisão sobre o glossário e as ADRs. O <a href="https://github.com/luz-da-esperanca/ERP-luz/issues/11#issuecomment-8243854995">parecer de Biel</a> já está publicado. Ao tratar o ambiente inicial e a ADR-0006, citar a revisão independente por causa da participação de Fabrício na implementação. A <a href="https://github.com/luz-da-esperanca/ERP-luz/issues/6">#6</a> foi encerrada. A ratificação completa de C-01 segue em aberto.</p>
+<h2 id="parecer-2"><span>02</span> Capacidade até a versão candidata</h2>
+<p>O cálculo considera de 6 a 8 horas semanais por pessoa. O time confirma a disponibilidade em 08/01. Os cinco integrantes em formação e o fim de semana de contingência ficam fora da conta.</p>
+<table>
+<thead>
+<tr>
+<th>Janela</th>
+<th style="text-align:right">Por desenvolvedor</th>
+<th style="text-align:right">Seis desenvolvedores</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Janela">04 a 22/01 · três semanas até a candidata</td><td data-col="Por desenvolvedor">18 a 24 h</td><td data-col="Seis desenvolvedores"><strong>108 a 144 h brutas</strong></td></tr>
+<tr><td data-col="Janela">25 a 29/01 · estabilização</td><td data-col="Por desenvolvedor">6 a 8 h</td><td data-col="Seis desenvolvedores"><strong>36 a 48 h brutas</strong></td></tr>
+<tr><td data-col="Janela">Total das quatro semanas</td><td data-col="Por desenvolvedor">24 a 32 h</td><td data-col="Seis desenvolvedores"><strong>144 a 192 h brutas</strong></td></tr>
+</tbody>
+</table>
+<p>O <a href="#plano">escopo</a> mantém <strong>37 itens</strong> — 17 PB, 13 G e 7 C. Inclui a preparação de C-10 e a importação C-08 condicionada à fonte. A viabilidade depende das estimativas de trabalho restante por pessoa.</p>
+<p><strong>Como decidir em 08/01.</strong> Descontar revisão, coordenação, mentoria, reuniões, integração e correções. Se faltar capacidade, redistribuir tarefas e registrar o impacto nos critérios de aceite. Preservar as datas e as horas de estabilização. O maior risco continua sendo a sequência de entregas entre 18 e 22/01.</p>
+<h2 id="parecer-3"><span>03</span> Ordem de integração</h2>
+<p>Os documentos de janeiro atualizam a equipe e os prazos do <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Sprint-Planning-ERP-Geral.md#L1-L15">planejamento anterior</a>. O backlog orienta dependências e critérios de aceite.</p>
+<table>
+<thead>
+<tr>
+<th>Frente</th>
+<th>Ordem de integração a verificar</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Frente"><a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Product-Backlog-ERP-Geral.md#L126-L188">Ficha e cadastro</a></td><td data-col="Ordem de integração a verificar">PB-06 → PB-08 → PB-09. PB-10 depende de PB-08 e PB-09. PB-11 depende de PB-08. Proteger os dados desde a primeira gravação. PB-07 é o cadastro de numerações da pessoa.</td></tr>
+<tr><td data-col="Frente"><a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Product-Backlog-ERP-Geral.md#L202-L307">Chamada e aptidão</a></td><td data-col="Ordem de integração a verificar">PB-06 e PB-13 alimentam PB-14, que libera PB-15. PB-16 e PB-17 podem avançar em paralelo após PB-15. PB-19 depende de PB-13. PB-20 requer PB-06, PB-17 e PB-19. PB-21 vem depois de PB-20. PB-18 depende de PB-17.</td></tr>
+<tr><td data-col="Frente"><a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Product-Backlog-ERP-Geral.md#L330-L410">Atendimento e estoque</a></td><td data-col="Ordem de integração a verificar">PB-13 → G-03 → G-04/G-05. G-06 → G-07 → G-08/G-09. G-09 requer também G-06.</td></tr>
+<tr><td data-col="Frente"><a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Product-Backlog-ERP-Geral.md#L414-L453">Entrega e estorno</a></td><td data-col="Ordem de integração a verificar">PB-09, PB-20 e G-07 liberam G-10 com o cadastro existente. G-10 e G-03 liberam G-11 com C-03. G-10 e PB-20 liberam G-12. G-11 → G-13. O teste real de <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Product-Backlog-ERP-Geral.md#L517-L525">C-04</a> exige PB-20, G-11 e G-12.</td></tr>
+<tr><td data-col="Frente"><a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Product-Backlog-ERP-Geral.md#L527-L551">Histórico e alcance</a></td><td data-col="Ordem de integração a verificar">PB-06 + PB-10 + PB-18 → PB-23. G-05 + G-11 + G-13 → G-15. PB-23 + G-15 → C-05. <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Product-Backlog-ERP-Geral.md#L458-L473">G-14</a> depende de G-08, G-09, G-11 e G-13. C-06 exige C-05, PB-18, PB-21 e G-14.</td></tr>
+<tr><td data-col="Frente"><a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Product-Backlog-ERP-Geral.md#L557-L603">Migração e homologação</a></td><td data-col="Ordem de integração a verificar">C-07 pode registrar o bloqueio e levantar requisitos desde a primeira semana. C-08 requer C-07, PB-06, PB-10, PB-17, G-05, G-11 e G-08, além de fonte autorizada e conciliação. Para C-10 completo, preservar as dependências de C-04, C-05, C-06, C-08, C-09 e G-13.</td></tr>
+</tbody>
+</table>
+<p><strong>Consequência para 22/01.</strong> G-13 alimenta G-14 e G-15. G-15 alimenta C-05, e C-05 e G-14 alimentam C-06. Se o estorno só ficar pronto no fim de 22/01, a equipe perde a janela para testar o resultado consolidado. Preparar os contratos na semana 2 e ensaiar uma entrega e seu estorno no início da semana 3. Registrar imediatamente qualquer dependência que inviabilize o ensaio completo.</p>
+<h2 id="parecer-4"><span>04</span> Condições para demonstrar com segurança</h2>
+<ul>
+<li><strong>Aptidão e exceções.</strong> Uma pessoa da família com evidência suficiente pode torná-la Apta. Sem política ou evidência conclusiva, a situação é Pendente. Falha técnica é indisponibilidade. Para Não apta ou Pendente, uma justificativa sozinha não autoriza a exceção. Encaminhar ao responsável conforme LAC-03, sem concessão nem negativa automática. Consultar a <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/ERS%20%E2%80%94%20ERP%20Social%20Luz%20da%20Esperan%C3%A7a.md#L327-L339">ERS, RF-APT</a>, <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/ERS%20%E2%80%94%20ERP%20Social%20Luz%20da%20Esperan%C3%A7a.md#L386">RF-ENT-06</a> e o <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/ERS%20%E2%80%94%20ERP%20Social%20Luz%20da%20Esperan%C3%A7a.md#L816-L826">contrato de integração</a>.</li>
+<li><strong>Dados e regras.</strong> Usar dados sintéticos em janeiro. Manter desabilitados os campos sensíveis sob LAC-05 e LAC-08. Identificar políticas fictícias nos testes. Distinguir as regras provisórias de visita domiciliar (LAC-13) e transferência do Bazar (LAC-07) das decisões aprovadas. Ver <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/contracts/pending-institutional-decisions.md">registro institucional</a> e <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/PRD-ERP-Luz-da-Esperanca-v1.1.md#L250">PRD, RN-13</a>.</li>
+<li><strong>Bússola.</strong> O <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/gabriel/c-07-bussola-export-mapping.md#L1-L36">bloqueio da amostra</a> está registrado. Uma eventual amostra autorizada exige tratamento separado do ambiente sintético. Declarar explicitamente a migração pendente se faltar fonte, autorização ou conciliação. A demonstração não encerra o Bússola.</li>
+<li><strong>Decisões fora da entrega.</strong> <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Product-Backlog-ERP-Geral.md#L605-L614">F-R01</a> exige conciliação. A <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/ERS%20%E2%80%94%20ERP%20Social%20Luz%20da%20Esperan%C3%A7a.md#L273">ERS, RF-CAD-07</a> veda deduzir dessa referência uma central de duplicidades ou fusão automática. Registrar a decisão de escopo separadamente. O <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/team-docs/Product-Backlog-ERP-Geral.md#L585-L593">C-09 completo</a> inclui HTTPS, backup protegido, restauração, contingência em papel e manual. O ensaio de janeiro cobre apenas parte desse aceite.</li>
+</ul>
+<h2 id="parecer-5"><span>05</span> Evidências mínimas para cada marco</h2>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>O que demonstrar ou registrar</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-col="Data"><strong>08/01</strong></td><td data-col="O que demonstrar ou registrar">Responsáveis e revisores de PB-15 e PB-23, disponibilidade por pessoa, situação de C-01, acordo de C-04, evidências de PB-07, PB-08 e G-06. Conferir que o fluxo de atividades consegue usar um projeto.</td></tr>
+<tr><td data-col="Data"><strong>15/01</strong></td><td data-col="O que demonstrar ou registrar">Chamada em celular, correção com motivo, cancelamento com histórico, consulta de vínculos por data, política versionada e entrada com saldo consultável. Identificar o que ainda depende de integração.</td></tr>
+<tr><td data-col="Data"><strong>22/01</strong></td><td data-col="O que demonstrar ou registrar">Executar os três estados de aptidão e uma indisponibilidade técnica. Revalidar uma avaliação alterada. Disputar cinco unidades com dois pedidos de quatro. Repetir a confirmação após perda de resposta, simular falha intermediária, estornar duas vezes e conferir saldo, auditoria e totais. Ver <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/ERS%20%E2%80%94%20ERP%20Social%20Luz%20da%20Esperan%C3%A7a.md#L742-L747">AC-42 a AC-47</a>.</td></tr>
+<tr><td data-col="Data"><strong>29/01</strong></td><td data-col="O que demonstrar ou registrar">Apresentar a versão identificada, CI, PRs, revisões independentes, negação de acesso, totais sem dupla contagem, ensaio de restauração e lista de impedimentos com responsável e impacto. Se algum critério obrigatório falhar, registrar a demonstração como parcial.</td></tr>
+</tbody>
+</table>
+<p><strong>Base anterior à revisão.</strong> <a href="https://github.com/luz-da-esperanca/ERP-luz/pull/31">PR #31</a>, <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/plans/plano_desenvolvimento.md">plano original</a>, <a href="https://github.com/luz-da-esperanca/ERP-luz/blob/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3/docs/plans/cronograma_desenvolvimento.md">cronograma original</a> e <a href="https://github.com/luz-da-esperanca/ERP-luz/commit/aa885ca002857bf0dc2b141ac671aeb7dc5cf2c3"><code>develop</code> em <code>aa885ca</code></a>. A <a href="https://github.com/luz-da-esperanca/ERP-luz/actions/runs/52918531142">CI dessa versão</a> confirma a base existente. Os cenários de janeiro ainda precisam ser executados.</p>
+</article></main><footer>ERP Social Luz da Esperança · Versão em português · 31 de dezembro de 2026</footer></body></html>
