@@ -1,9 +1,9 @@
 # Shared Executable Environment — C-01 Item 5
 
-- **Status:** Integrated into `develop`; executor-owner independent review recorded (2026-10-23) and lead reviewer independent review recorded (2026-12-31); formal reviewer sign-off tracked in [the C-01 review register](./c-01-review-and-approval-evidence.md).
+- **Status:** Integrated into `develop` and accepted for the S1 technical baseline. See the [C-01 review register](./c-01-review-and-approval-evidence.md) for both lead decisions.
 - **Contract owner:** Felipe (`@FelipeeMartinns`), per the common ownership matrix.
 - **Bootstrap executor:** Fabricio (`@Fabricio-Fontenele`), advancing this item on 2026-10-23 at the user's direction.
-- **Review:** Independently reviewed by Felipe (2026-10-23, recorded below) and by Gabriel (lead) (`@Gabriel-afk-9`) (2026-12-31, recorded below); no sign-off is implied by this document.
+- **Review:** Felipe verified the clean clone on 2026-10-23. Gabriel (lead) independently reviewed the bootstrap and ADR-0006 on 2026-12-31.
 
 ## Reproducible entry point
 
@@ -91,6 +91,6 @@ Docker Compose was not executed because Docker is unavailable on this host. The 
 | `npm run test:integration` | Not executed locally (no `TEST_DATABASE_URL`/PostgreSQL on this host); covered by CI run [52889710957](https://github.com/luz-da-esperanca/ERP-luz/actions/runs/52889710957) on the same commit |
 | ADR-0006 consistency | Verified: single package and lockfile, root Prisma schema/migrations, Node.js 24, Fastify serving API and compiled client, initial migration without domain tables, Redis deferred, TLS outside bootstrap acceptance |
 
-**Conclusion:** no discrepancies. Item 5 is materialized and integrated into `develop`; only the formal reviewer sign-off (C-01 Item 9) remains, tracked in the review register. The 2026-10-23 process observation about bootstrap commits entering `develop` directly remains recorded above as a historical note.
+**Conclusion at the time of Gabriel’s review.** Item 5 was integrated into `develop`. The outstanding step was the second reviewer’s sign-off. The process observation about direct commits to `develop` on 2026-10-23 remains on record.
 
-Contract ratification and institutional approvals remain in [the C-01 review register](./c-01-review-and-approval-evidence.md), not in a successful build. The database/server checks establish a development starting point, not production readiness or completed business functionality.
+The [C-01 review register](./c-01-review-and-approval-evidence.md) records technical ratification. The [institutional decisions](./pending-institutional-decisions.md) remain pending. Development checks do not authorize production use.
