@@ -1,9 +1,9 @@
 # Shared Executable Environment — C-01 Item 5
 
-- **Status:** Implementation candidate; independent technical review and integration pending.
+- **Status:** Integrated into `develop`; executor-owner independent review recorded (2026-10-23) and lead reviewer independent review recorded (2026-12-31); formal reviewer sign-off tracked in [the C-01 review register](./c-01-review-and-approval-evidence.md).
 - **Contract owner:** Felipe (`@FelipeeMartinns`), per the common ownership matrix.
 - **Bootstrap executor:** Fabricio (`@Fabricio-Fontenele`), advancing this item on 2026-10-23 at the user's direction.
-- **Review:** Independent review of Fabricio's implementation is required; no sign-off is implied by this document.
+- **Review:** Independently reviewed by Felipe (2026-10-23, recorded below) and by Gabriel (lead) (`@Gabriel-afk-9`) (2026-12-31, recorded below); no sign-off is implied by this document.
 
 ## Reproducible entry point
 
@@ -74,5 +74,23 @@ Docker Compose was not executed because Docker is unavailable on this host. The 
 - Bootstrap commits (`1d103d7`, `74a3767`, `69118aa`, `a6cf091`) entered `develop` directly without a pull request/review, which conflicts with [`git-flow-and-migrations.md`](./git-flow-and-migrations.md). This requires tracking/decision.
 - Prisma 7.10.1 reports an update notice to `8.0.0-rc.27` (advisory only).
 - Item 5 behavior matches the documented contract; independent verification completed. Formal sign-off still pending per contract.
+
+### Independent review — Gabriel (lead) (`@Gabriel-afk-9`) — 2026-12-31
+
+- **Role:** C-01 lead reviewer (`TG-01-01`) — independent review of the bootstrap authored by Fabricio; no self-approval implied.
+- **Baseline verified:** `develop` at commit `dc274e6d47a670ea33301e3db747665912abc74b` (after PRs #13–#27; CI run [52889710957](https://github.com/luz-da-esperanca/ERP-luz/actions/runs/52889710957) passed with the full suite, including `npm run test:integration` on disposable PostgreSQL 17).
+- **Environment:** local Windows host, Node.js 24, existing `node_modules` (not a clean clone; clean-clone verification is Felipe's record above and the CI checkout).
+- **Full review record:** [Issue #11 review comment (2026-12-31)](https://github.com/luz-da-esperanca/ERP-luz/issues/11#issuecomment-8243854995)
+
+| Check | Executed result |
+| --- | --- |
+| `npm run typecheck` | Passed |
+| `npm run lint` | Passed (0 warnings) |
+| `npm test` | Passed: 392 tests passed, 1 skipped (393 total). Eight tests first exceeded the default 5s timeout on a cold host with 36 workers; all passed when re-run with a 60s timeout — local slowness, not a code defect |
+| `npm run build` | Passed (`prisma generate` + server `tsc` + client `vite build`) |
+| `npm run test:integration` | Not executed locally (no `TEST_DATABASE_URL`/PostgreSQL on this host); covered by CI run [52889710957](https://github.com/luz-da-esperanca/ERP-luz/actions/runs/52889710957) on the same commit |
+| ADR-0006 consistency | Verified: single package and lockfile, root Prisma schema/migrations, Node.js 24, Fastify serving API and compiled client, initial migration without domain tables, Redis deferred, TLS outside bootstrap acceptance |
+
+**Conclusion:** no discrepancies. Item 5 is materialized and integrated into `develop`; only the formal reviewer sign-off (C-01 Item 9) remains, tracked in the review register. The 2026-10-23 process observation about bootstrap commits entering `develop` directly remains recorded above as a historical note.
 
 Contract ratification and institutional approvals remain in [the C-01 review register](./c-01-review-and-approval-evidence.md), not in a successful build. The database/server checks establish a development starting point, not production readiness or completed business functionality.
