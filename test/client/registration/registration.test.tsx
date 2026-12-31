@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { createHttpAuthService } from '../../../src/client/auth/http-auth-service.ts';
 import { App } from '../../../src/client/app.tsx';
 import type { AuthProfile, AuthService, AuthSession } from '../../../src/client/auth/auth-state.ts';
 
@@ -489,4 +490,46 @@ it('does not display details returned for another member', async () => {
   await screen.findByRole('main', { busy: false });
   expect(screen.queryByText('Artesã')).toBeNull();
   expect(screen.getByRole('alert').textContent).toContain('consulta');
+});
+
+it('checks the server at the idle deadline and retains the draft and retry key only while authorized', async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-10-25T12:00:00Z'));
+    const keys: (string | null)[] = [];
+    const checks: (string | null)[] = [];
+    const session = (expiresAt: string) => Response.json({
+      user: { loginIdentifier: 'test', displayName: 'Synthetic', profiles: ['SOCIAL_ASSISTANCE'] },
+      expiresAt, csrfToken: 'synthetic',
+    });
+    const authService = createHttpAuthService({ fetchClient: async (_path, init) => {
+      checks.push(new Headers(init.headers).get('X-Session-Check'));
+      if (checks.length === 1) return session('2026-10-25T12:01:00Z');
+      if (checks.length === 2) return session('2026-10-25T12:01:30Z');
+      return Response.json({ code: 'AUTH_REQUIRED' }, { status: 401 });
+    } });
+    vi.stubGlobal('fetch', async (_path: string, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('Idempotency-Key'));
+      throw new Error('Lost response');
+    });
+    window.history.replaceState({}, '', '/registration');
+    await act(async () => { render(<App authService={authService} />); });
+    fireEvent.click(screen.getByText('Nova família'));
+    fireEvent.change(screen.getByLabelText('Nome da família'), { target: { value: 'Família Teste' } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    const submit = () => act(async () => { fireEvent.click(screen.getByText('Salvar família')); });
+    await submit();
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(window.location.pathname).toBe('/registration');
+    expect(checks).toEqual([null, 'passive']);
+    expect(screen.getByDisplayValue('Família Teste')).toBeTruthy();
+    await submit();
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(window.location.pathname).toBe('/login');
+    expect(screen.queryByDisplayValue('Família Teste')).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });

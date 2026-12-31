@@ -61,11 +61,14 @@ export function LoginForm({ authService, onAuthenticated }: LoginFormProps) {
         return;
       }
 
-      setSubmissionError(
-        result.status === 'invalid-credentials'
-          ? 'Não foi possível acessar com os dados informados. Confira e tente novamente.'
-          : 'Não foi possível acessar o sistema. Tente novamente em instantes.',
-      );
+      if (result.status === 'rate-limited') {
+        const seconds = result.retryAfterSeconds;
+        setSubmissionError(`Aguarde ${seconds} ${seconds === 1 ? 'segundo' : 'segundos'} antes de tentar novamente.`);
+      } else if (result.status === 'invalid-credentials') {
+        setSubmissionError('Não foi possível acessar com os dados informados. Confira e tente novamente.');
+      } else {
+        setSubmissionError('Não foi possível acessar o sistema. Tente novamente em instantes.');
+      }
     } catch {
       setSubmissionError('Não foi possível acessar o sistema. Tente novamente em instantes.');
     }

@@ -33,3 +33,14 @@ export function isValidIsoCalendarDate(value: unknown): value is string {
     date.getUTCDate() === day
   );
 }
+
+/**
+ * Validates that a half-open period [startDate, endDate) has real calendar dates
+ * and endDate > startDate when endDate is informed (VAL-04).
+ */
+export function isValidPeriod(startDate: string, endDate: string | null | undefined): boolean {
+  if (!isValidIsoCalendarDate(startDate)) return false;
+  if (endDate === null || endDate === undefined) return true;
+  if (!isValidIsoCalendarDate(endDate)) return false;
+  return startDate < endDate;
+}

@@ -47,7 +47,7 @@ function useAuthState(
     resolutionVersion.current += 1;
   }, []);
 
-  const revalidateSession = useCallback((preserveDraft = false) => {
+  const revalidateSession = useCallback((preserveDraft = false, mode: 'active' | 'passive' = 'active') => {
     if (authService === undefined) return;
 
     cancelSessionResolution();
@@ -58,7 +58,7 @@ function useAuthState(
       ? { ...state, isRevalidating: true }
       : createInitialAuthState());
 
-    void authService.getSession(sessionRequest.signal)
+    void authService.getSession(sessionRequest.signal, mode)
       .then((session) => {
         if (resolutionVersion.current === currentResolutionVersion) {
           setAuthState(resolveAuthSession(session));
@@ -103,7 +103,7 @@ function useAuthState(
   }, [preserveDraftOnReturn, isProtectedRoute, revalidateSession]);
 
   useEffect(() => {
-    if (authState.status !== 'authenticated') return;
+    if (authState.status !== 'authenticated' || authState.isRevalidating) return;
 
     const currentResolutionVersion = resolutionVersion.current;
     const expiresAtMilliseconds = Date.parse(authState.session.expiresAt);
@@ -117,6 +117,11 @@ function useAuthState(
           scheduleExpiry();
           return;
         }
+        if (isProtectedRoute && preserveDraftOnReturn) {
+          // A write may have extended the server deadline even if its response was lost.
+          revalidateSession(true, 'passive');
+          return;
+        }
         resolutionVersion.current += 1;
         setAuthState((state) => clearAuthSession(state));
       }, delay);
@@ -126,16 +131,11 @@ function useAuthState(
     return () => {
       if (expiryTimer !== undefined) window.clearTimeout(expiryTimer);
     };
-  }, [authState]);
+  }, [authState, isProtectedRoute, preserveDraftOnReturn, revalidateSession]);
 
   const replaceAuthState = (nextState: AuthState) => {
     cancelSessionResolution();
     setAuthState(nextState);
-  };
-
-  const clearSession = () => {
-    cancelSessionResolution();
-    setAuthState((state) => clearAuthSession(state));
   };
 
   const beginProtectedRouteResolution = useCallback(() => {
@@ -151,7 +151,6 @@ function useAuthState(
   return {
     authState,
     replaceAuthState,
-    clearSession,
     clearAuthSessionState,
     beginProtectedRouteResolution,
     cancelSessionResolution,
@@ -206,42 +205,37 @@ export function App({ authService, hubRoute = DEFAULT_HUB_ROUTE, stockApi, rende
   const {
     authState,
     replaceAuthState,
-    clearSession,
     clearAuthSessionState,
     beginProtectedRouteResolution,
     cancelSessionResolution,
   } = useAuthState(authService, isProtectedRoute, protectedNavigationVersion, route?.name === 'registration');
 
-  useEffect(() => {
-    const handlePopState = () => {
-      if (logoutStatus === 'idle' && matchRoute(window.location.pathname, hubRoute.destination) !== null) {
-        beginProtectedRouteResolution();
-        setProtectedNavigationVersion((version) => version + 1);
-      } else {
-        cancelSessionResolution();
-      }
-      setPath(window.location.pathname);
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [beginProtectedRouteResolution, cancelSessionResolution, hubRoute, logoutStatus]);
-
-  const navigate = (destination: string) => {
-    if (window.location.pathname === destination) return;
-    if (matchRoute(destination, hubRoute.destination) !== null) {
+  const applyNavigation = useCallback((destination: string) => {
+    if (logoutStatus === 'idle' && matchRoute(destination, hubRoute.destination) !== null) {
       beginProtectedRouteResolution();
       setProtectedNavigationVersion((version) => version + 1);
     } else {
       cancelSessionResolution();
     }
-    window.history.pushState({}, '', destination);
     setPath(destination);
+  }, [beginProtectedRouteResolution, cancelSessionResolution, hubRoute.destination, logoutStatus]);
+
+  useEffect(() => {
+    const handlePopState = () => applyNavigation(window.location.pathname);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [applyNavigation]);
+
+  const navigate = (destination: string) => {
+    if (window.location.pathname === destination) return;
+    window.history.pushState({}, '', destination);
+    applyNavigation(destination);
   };
 
   const signOut = () => {
     if (logoutStatus === 'pending') return;
     setLogoutStatus('pending');
-    clearSession();
+    clearAuthSessionState();
     navigate('/login');
     void (authService?.signOut() ?? Promise.resolve())
       .then(() => {

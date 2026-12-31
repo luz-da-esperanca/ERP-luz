@@ -1,6 +1,6 @@
 import { invalidRequestError, validationFailedError } from '../errors.ts';
 import { isUuidV4OrV7, validateFactDate } from '../identifiers-and-time.ts';
-import type { Pagination } from '../pagination.ts';
+import { DEFAULT_PAGINATION, type Pagination } from '../pagination.ts';
 
 export function readJsonBody(body: unknown, allowedFields: readonly string[]): Record<string, unknown> {
   if (!isObjectRecord(body)) throw invalidRequestError('O corpo da requisição deve ser um objeto JSON válido.');
@@ -31,7 +31,7 @@ export function readEnumFilter<Value extends string>(value: unknown, allowedValu
 
 export function readStringFilter(value: unknown, maxLength: number): string | undefined {
   if (value === undefined) return undefined;
-  if (typeof value !== 'string' || value.length > maxLength) throw invalidRequestError('Um filtro informado possui tipo ou tamanho inválido.');
+  if (typeof value !== 'string' || value.includes('\0') || value.length > maxLength) throw invalidRequestError('Um filtro informado possui tipo ou tamanho inválido.');
   return value.trim() || undefined;
 }
 
@@ -62,8 +62,8 @@ export function readFactDate(body: Record<string, unknown>): string | undefined 
 }
 
 export function readPagination(query: Record<string, unknown>): Pagination {
-  const page = readInteger(query.page, 1);
-  const pageSize = readInteger(query.pageSize, 20);
+  const page = readInteger(query.page, DEFAULT_PAGINATION.page);
+  const pageSize = readInteger(query.pageSize, DEFAULT_PAGINATION.pageSize);
   if (pageSize > 100 || !Number.isSafeInteger((page - 1) * pageSize)) {
     throw invalidRequestError('A paginação informada é inválida; pageSize deve ser no máximo 100.');
   }

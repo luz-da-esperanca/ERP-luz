@@ -1,16 +1,8 @@
-import { validationFailedError, type FieldValidationError } from '../../shared/errors.ts';
+import { rejectNullCharacters } from '../../shared/text-validation.ts';
+import { ApplicationError, validationFailedError, type FieldValidationError } from '../../shared/errors.ts';
+import { isAccessProfile, type AccessProfile } from './access-profiles.ts';
 
-export const ACCESS_PROFILES = [
-  'COORDINATOR',
-  'SOCIAL_ASSISTANCE',
-  'PERIODIC_ACTIVITY',
-  'POINT_IN_TIME_SERVICE',
-  'STOCK_DISTRIBUTION',
-  'BAZAR',
-  'ADMIN',
-] as const;
-
-export type AccessProfile = (typeof ACCESS_PROFILES)[number];
+export { ACCESS_PROFILES, type AccessProfile } from './access-profiles.ts';
 
 export type UserStatus = 'ACTIVE' | 'DEACTIVATED';
 
@@ -49,6 +41,8 @@ export interface SessionRecord {
   readonly revokedAt: string | null;
 }
 
+export type SessionActivity = Pick<SessionRecord, 'lastActivityAt' | 'idleExpiresAt'>;
+
 export interface LoginAttemptStateRecord {
   readonly login: string;
   readonly failedAttempts: number;
@@ -68,17 +62,24 @@ export const DEFAULT_SECURITY_POLICY_CONFIG: SecurityPolicyConfig = {
   sessionIdleTimeoutSeconds: 1800,
 };
 
-const VALID_PROFILES_SET = new Set<string>(ACCESS_PROFILES);
+function readLoginIdentifier(value: unknown, errors: FieldValidationError[]): string {
+  rejectNullCharacters({ loginIdentifier: value });
+  const login = normalizeLoginIdentifier(value);
+  if (login.length < 3 || login.length > 120) {
+    errors.push({
+      field: 'loginIdentifier', code: 'INVALID_LENGTH',
+      message: 'O identificador de login deve ter entre 3 e 120 caracteres.',
+    });
+  }
+  return login;
+}
 
 export function validateLoginFields(input: { readonly login: unknown; readonly password: unknown }): {
   readonly normalizedLogin: string; readonly password: string;
 } {
-  const normalizedLogin = normalizeLoginIdentifier(input.login);
-  const password = typeof input.password === 'string' ? input.password : '';
   const errors: FieldValidationError[] = [];
-  if (normalizedLogin.length < 3 || normalizedLogin.length > 120 || /\s/.test(normalizedLogin)) {
-    errors.push({ field: 'loginIdentifier', code: 'INVALID_FORMAT', message: 'O identificador de login deve ter entre 3 e 120 caracteres sem espaços internos.' });
-  }
+  const normalizedLogin = readLoginIdentifier(input.login, errors);
+  const password = typeof input.password === 'string' ? input.password : '';
   if (password.length === 0 || password.length > 128) {
     errors.push({ field: 'password', code: 'INVALID_LENGTH', message: 'Informe uma senha de acesso com no máximo 128 caracteres.' });
   }
@@ -126,7 +127,7 @@ export function validateProfilesList(
   const errors: FieldValidationError[] = [];
 
   for (const item of rawProfiles) {
-    if (typeof item !== 'string' || !VALID_PROFILES_SET.has(item)) {
+    if (!isAccessProfile(item)) {
       errors.push({
         field,
         code: 'INVALID_ENUM',
@@ -134,8 +135,7 @@ export function validateProfilesList(
       });
       break;
     }
-    const profile = item as AccessProfile;
-    if (seen.has(profile)) {
+    if (seen.has(item)) {
       errors.push({
         field,
         code: 'DUPLICATE_VALUE',
@@ -143,7 +143,7 @@ export function validateProfilesList(
       });
       break;
     }
-    seen.add(profile);
+    seen.add(item);
   }
 
   if (errors.length > 0) {
@@ -165,17 +165,10 @@ export function validateUserCreationFields(input: {
   readonly profiles: readonly AccessProfile[];
 } {
   const errors: FieldValidationError[] = [];
-  const normalizedLogin = normalizeLoginIdentifier(input.login);
+  const normalizedLogin = readLoginIdentifier(input.login, errors);
+  rejectNullCharacters({ displayName: input.displayName });
   const displayName = typeof input.displayName === 'string' ? input.displayName.trim() : '';
   const password = typeof input.password === 'string' ? input.password : '';
-
-  if (normalizedLogin.length < 3 || normalizedLogin.length > 120 || /\s/.test(normalizedLogin)) {
-    errors.push({
-      field: 'loginIdentifier',
-      code: 'INVALID_FORMAT',
-      message: 'O identificador de login deve ter entre 3 e 120 caracteres sem espaços internos.',
-    });
-  }
 
   if (displayName.length < 2 || displayName.length > 150) {
     errors.push({
@@ -198,9 +191,8 @@ export function validateUserCreationFields(input: {
   try {
     profiles = validateProfilesList(input.profiles, 'profiles');
   } catch (err) {
-    if (err instanceof Error && 'errors' in err && Array.isArray(err.errors)) {
-      errors.push(...(err.errors as FieldValidationError[]));
-    }
+    if (!(err instanceof ApplicationError) || err.code !== 'VALIDATION_FAILED' || !err.errors) throw err;
+    errors.push(...err.errors);
   }
 
   if (errors.length > 0) {

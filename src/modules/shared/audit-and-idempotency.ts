@@ -1,14 +1,11 @@
 import { requireChangeReason } from './change-reason.ts';
 import { createHash } from 'node:crypto';
-import {
-  invalidRequestError,
-  validationFailedError,
-} from './errors.ts';
+import { invalidRequestError } from './errors.ts';
 import {
   currentBusinessDateInSaoPaulo,
   generateUuidV7,
   isUuidV4OrV7,
-  isValidIsoCalendarDate,
+  validateFactDate,
 } from './identifiers-and-time.ts';
 
 const SENSITIVE_AUDIT_KEYS = new Set([
@@ -23,21 +20,8 @@ const SENSITIVE_AUDIT_KEYS = new Set([
   'authorization',
 ]);
 
-const ACTIONS_REQUIRING_REASON = new Set([
-  'UPDATE',
-  'CLOSE',
-  'DEACTIVATE',
-  'UPDATE_PROFILES',
-  'REVERSE',
-]);
-
-export type AuditAction =
-  | 'CREATE'
-  | 'UPDATE'
-  | 'CLOSE'
-  | 'DEACTIVATE'
-  | 'UPDATE_PROFILES'
-  | 'REVERSE';
+export const AUDIT_ACTIONS = ['CREATE', 'UPDATE', 'CLOSE', 'DEACTIVATE', 'UPDATE_PROFILES', 'REVERSE'] as const;
+export type AuditAction = typeof AUDIT_ACTIONS[number];
 
 export interface AuditRecordInput {
   readonly actorId: string;
@@ -94,18 +78,10 @@ export function validateAndBuildAuditEntry(
   const now = clock();
   const factDate = input.factDate ?? currentBusinessDateInSaoPaulo(now);
 
-  if (!isValidIsoCalendarDate(factDate)) {
-    throw validationFailedError([
-      {
-        field: 'factDate',
-        code: 'INVALID_FORMAT',
-        message: 'A data do fato deve ser uma data de calendário válida no formato AAAA-MM-DD.',
-      },
-    ]);
-  }
+  validateFactDate(factDate);
 
   const trimmedReason = input.reason === null || input.reason === undefined ? null : requireChangeReason(input.reason);
-  if (ACTIONS_REQUIRING_REASON.has(input.action) && trimmedReason === null) requireChangeReason(input.reason);
+  if (input.action !== 'CREATE' && trimmedReason === null) requireChangeReason(input.reason);
 
   return {
     id: generateUuidV7(now.getTime()),
@@ -128,6 +104,8 @@ export interface IdempotentExecutionRequest<T> {
   readonly actorId: string;
   readonly operationId: string;
   readonly payload: unknown;
+  /** Exact previous serialization for replay only. New confirmations always use payload. */
+  readonly legacyPayload?: unknown;
   readonly run: () => Promise<{ readonly statusCode: number; readonly body: T }>;
 }
 
@@ -162,6 +140,10 @@ function canonicalizeValue(value: unknown): unknown {
 export function computePayloadDigest(payload: unknown): string {
   const canonicalJson = JSON.stringify(canonicalizeValue(payload ?? null));
   return createHash('sha256').update(canonicalJson).digest('hex');
+}
+
+export function matchesPayloadDigest(stored: string, current: string, legacyPayload?: unknown): boolean {
+  return stored === current || (legacyPayload !== undefined && stored === computePayloadDigest(legacyPayload));
 }
 
 export function requireIdempotencyKey(headerValue: string | readonly string[] | undefined): string {

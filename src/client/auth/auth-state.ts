@@ -1,15 +1,10 @@
+import type { AccessProfile } from '../../modules/access/domain/access-profiles.ts';
+
 /**
  * Client-facing C-02 profile identifiers. A route guard must still receive a
  * server-authorized response for every protected operation.
  */
-export type AuthProfile =
-  | 'COORDINATOR'
-  | 'SOCIAL_ASSISTANCE'
-  | 'PERIODIC_ACTIVITY'
-  | 'POINT_IN_TIME_SERVICE'
-  | 'STOCK_DISTRIBUTION'
-  | 'BAZAR'
-  | 'ADMIN';
+export type AuthProfile = AccessProfile;
 
 export interface AuthCredentials {
   readonly loginIdentifier: string;
@@ -38,6 +33,7 @@ export interface AuthSession {
 export type SignInResult =
   | { readonly status: 'authenticated'; readonly session: AuthSession }
   | { readonly status: 'invalid-credentials' }
+  | { readonly status: 'rate-limited'; readonly retryAfterSeconds: number }
   | { readonly status: 'unavailable' };
 
 /**
@@ -49,7 +45,7 @@ export interface AuthService {
   hasPendingSignOut(): boolean;
   getCsrfToken(): string | null;
   signIn(credentials: AuthCredentials): Promise<SignInResult>;
-  getSession(signal?: AbortSignal): Promise<AuthSession | null>;
+  getSession(signal?: AbortSignal, mode?: 'active' | 'passive'): Promise<AuthSession | null>;
   signOut(): Promise<void>;
 }
 
@@ -64,8 +60,8 @@ export function createInitialAuthState(): AuthState {
 }
 
 /**
- * Maps a completed session check. Missing, invalid, and expired sessions all
- * have the same presentation state; server authorization remains decisive.
+ * A missing server session requires login. Invalid or expired response metadata
+ * means verification failed and protected content must stay unavailable.
  */
 export function resolveAuthSession(session: AuthSession | null): AuthState {
   if (session === null) return { status: 'unauthenticated' };

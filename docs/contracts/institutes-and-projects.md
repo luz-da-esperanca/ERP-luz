@@ -113,7 +113,7 @@ Creates a new Project. Requires `Idempotency-Key` (`OP-02`) and records creation
 
 ### 4.3 `GET /api/v1/projects` and `GET /api/v1/projects/:id`
 
-Lists or fetches Projects with optional filtering by `status` (`PLANNED`, `ACTIVE`, `CLOSED`), a valid UUID `instituteId`, and `search` (up to `150` characters). Lists accept `page` (positive integer, default `1`) and `pageSize` (`1..100`, default `20`) and return `items`, `page`, `pageSize`, `totalItems`, and `totalPages`. Persistence applies the bounds and orders by name, then ID. Unknown or malformed query parameters return `400 INVALID_REQUEST`.
+Lists or fetches Projects with optional filtering by `status` (`PLANNED`, `ACTIVE`, `CLOSED`), a valid UUID `instituteId`, and `search` (up to `150` characters). Lists accept `page` (positive integer, default `1`) and `pageSize` (`1..100`, default `20`) and return `items`, `page`, `pageSize`, `totalItems`, and `totalPages`. Search matches literal text case-insensitively, including percent signs, underscores and backslashes. Persistence applies the bounds and orders by name, then ID. Unknown or malformed query parameters return `400 INVALID_REQUEST`.
 
 ### 4.4 `PATCH /api/v1/projects/:id`
 
@@ -133,9 +133,11 @@ Updates a Project's name, description, validity period, status, or Institute ass
   ```
 - **Response `200 OK`:** Updated Project with `version: 2`.
 
+The server compares supplied PATCH fields after trimming the name and description, mapping a blank description to `null` and normalizing institute UUID case. Omission preserves a field. Explicit clearing remains distinct from omission. An exact retry of a confirmation stored before normalization also replays. Unchanged institute links retain their original assignment times.
+
 ### 4.5 `POST /api/v1/projects/:id/close`
 
-Closes a Project while preserving its record and historical context (`RF-ATV-08`).
+Closes a Project while preserving its record and historical context (`RF-ATV-08`). An identical retry replays the original confirmation. A new close on an already closed project with its current version returns `422 VALIDATION_FAILED` with field code `PROJECT_CLOSED`. The version, end date, closure time and audit history remain unchanged.
 
 - **Headers:** `Idempotency-Key: <UUIDv4|UUIDv7>` (required).
 - **Request body:**

@@ -1,12 +1,13 @@
+import { literalSearch } from '../../shared/infrastructure/literal-search.ts';
 import { DEFAULT_PAGINATION, type Pagination } from '../../shared/pagination.ts';
 import type { Prisma } from '../../../server/generated/prisma/client.ts';
 import type { ProjectFilter } from '../application/projects-service.ts';
 import type { ProjectsRepositoryPort } from '../application/projects-service.ts';
-import type {
-  InstituteCode,
-  InstituteView,
-  ProjectRecord,
-  ProjectStatus,
+import {
+  CANONICAL_INSTITUTES,
+  type InstituteView,
+  type ProjectRecord,
+  type ProjectStatus,
 } from '../domain/project-types.ts';
 
 interface PrismaProjectWithInstitutes {
@@ -21,6 +22,12 @@ interface PrismaProjectWithInstitutes {
   readonly updatedAt: Date;
   readonly closedAt: Date | null;
   readonly institutes: ReadonlyArray<{ readonly instituteId: string }>;
+}
+
+function readInstituteCode(value: string) {
+  const institute = CANONICAL_INSTITUTES.find(({ code }) => code === value);
+  if (!institute) throw new Error('Unknown institute code');
+  return institute.code;
 }
 
 function mapProjectRow(row: PrismaProjectWithInstitutes): ProjectRecord {
@@ -52,7 +59,7 @@ export class PrismaProjectsRepository implements ProjectsRepositoryPort {
     });
     return rows.map((row) => ({
       id: row.id,
-      code: row.code as InstituteCode,
+      code: readInstituteCode(row.code),
       name: row.name,
       description: row.description,
       active: row.active,
@@ -139,17 +146,14 @@ export class PrismaProjectsRepository implements ProjectsRepositoryPort {
     }
 
     await tx.projectInstitute.deleteMany({
-      where: { projectId: record.id },
+      where: { projectId: record.id, instituteId: { notIn: [...record.instituteIds] } },
     });
-
-    const linkedAt = new Date(record.updatedAt);
-    for (const instituteId of record.instituteIds) {
-      await tx.projectInstitute.create({
-        data: {
-          projectId: record.id,
-          instituteId,
-          linkedAt,
-        },
+    if (record.instituteIds.length > 0) {
+      await tx.projectInstitute.createMany({
+        data: record.instituteIds.map((instituteId) => ({
+          projectId: record.id, instituteId, linkedAt: new Date(record.updatedAt),
+        })),
+        skipDuplicates: true,
       });
     }
 
@@ -175,7 +179,7 @@ export class PrismaProjectsRepository implements ProjectsRepositoryPort {
           ? { institutes: { some: { instituteId: filter.instituteId } } }
           : {}),
         ...(search
-          ? { name: { contains: search, mode: 'insensitive' } }
+          ? { name: literalSearch(search) }
           : {}),
 
     };

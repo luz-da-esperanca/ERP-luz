@@ -6,7 +6,10 @@ const UNAVAILABLE_CODES = new Set(['P1000', 'P1001', 'P1002', 'P1008', 'P1017', 
 export function translatePersistenceError(error: unknown): ApplicationError | undefined {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === 'P2002') return duplicateResourceError('Já existe um registro com estes dados únicos.');
-    if (!UNAVAILABLE_CODES.has(error.code)) return undefined;
+    // P2028 also covers programming errors such as using an already committed transaction.
+    const expired = error.code === 'P2028'
+      && typeof error.meta?.timeout === 'number' && typeof error.meta.timeTaken === 'number';
+    if (!expired && !UNAVAILABLE_CODES.has(error.code)) return undefined;
   } else if (!(error instanceof Prisma.PrismaClientInitializationError)) {
     return undefined;
   }

@@ -1,14 +1,10 @@
+import { literalSearch } from '../../shared/infrastructure/literal-search.ts';
 import type { NewPerson } from '../domain/person.ts';
 import { DEFAULT_PAGINATION, type Pagination } from '../../shared/pagination.ts';
 import type { Prisma, Family as FamilyRow } from '../../../server/generated/prisma/client.ts';
 import type { FamilyFilter, NewFamily, PersonFilter, RegistrationRepositoryPort } from '../application/registration-service.ts';
 import { normalizeFamilyFilter } from '../application/registration-service.ts';
 import type { FamilyRecord } from '../domain/family-types.ts';
-
-// PostgreSQL ILIKE treats percent, underscore and backslash as pattern characters.
-function literalSearch(value: string) {
-  return { contains: value.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' } as const;
-}
 
 const PERSON_SUMMARY = {
   id: true, name: true,

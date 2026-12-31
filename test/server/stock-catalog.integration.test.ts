@@ -126,3 +126,17 @@ it('commits one item for concurrent retries and rejects concurrent stale revisio
   expect((await app.inject({ method: 'GET', url: `/api/v1/stock-items/${original.id}/revisions/1`, headers })).json()).toEqual(original);
   await expect(database.client.stockUnit.delete({ where: { id: unitId } })).rejects.toThrow();
 });
+
+it('reads all revision codes on a single transaction-bound connection', async () => {
+  const { create, persistence } = await setup();
+  const category = await create('stock-categories', { name: 'Synthetic fabric' });
+  const unit = await create('stock-units', { name: 'Synthetic roll', precision: 0 });
+  const size = await create('stock-sizes', { name: 'Synthetic narrow' });
+  const created = await create('stock-items', {
+    name: 'Synthetic ribbon', categoryId: category.json().id, unitId: unit.json().id, sizeId: size.json().id,
+  });
+  expect(created.statusCode).toBe(201);
+  const item = created.json<StockItemView>();
+  const revision = await persistence.stockCatalogTransactions(({ repository }) => repository.findItem(item.id, 1));
+  expect(revision).toEqual(item);
+});

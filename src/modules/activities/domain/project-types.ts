@@ -1,9 +1,10 @@
+import { rejectNullCharacters } from '../../shared/text-validation.ts';
 import { validationFailedError, type FieldValidationError } from '../../shared/errors.ts';
 import {
   isUuidV4OrV7,
   isValidIsoCalendarDate,
   isValidPeriod,
-} from '../../shared/identifiers-and-time.ts';
+} from '../../shared/identifier-and-date-validation.ts';
 
 export type InstituteCode =
   | 'CRIANCA'
@@ -173,6 +174,7 @@ export function validateCreateProjectFields(
 } {
   const errors: FieldValidationError[] = [];
 
+  rejectNullCharacters({ name: input.name, description: input.description });
   const name = typeof input.name === 'string' ? input.name.trim() : '';
   if (name.length < 3 || name.length > 150) {
     errors.push({
@@ -263,4 +265,42 @@ export function validateCreateProjectFields(
     status,
     instituteIds,
   };
+}
+
+interface ProjectPatch {
+  readonly name?: unknown;
+  readonly description?: unknown;
+  readonly startDate?: unknown;
+  readonly endDate?: unknown;
+  readonly status?: unknown;
+  readonly instituteIds?: unknown;
+}
+
+export function normalizeProjectPatch(input: ProjectPatch) {
+  return {
+    name: typeof input.name === 'string' ? input.name.trim() : input.name,
+    description: typeof input.description === 'string' ? input.description.trim() || null : input.description,
+    startDate: input.startDate,
+    endDate: input.endDate,
+    status: input.status,
+    instituteIds: Array.isArray(input.instituteIds)
+      ? input.instituteIds.map((id: unknown) => typeof id === 'string' ? id.toLowerCase() : id)
+      : input.instituteIds,
+  };
+}
+
+export function validateProjectPatch(
+  current: ProjectRecord,
+  patch: ProjectPatch,
+  institutes: ReadonlyMap<string, InstituteView>,
+) {
+  const fields = validateCreateProjectFields({
+    name: patch.name === undefined ? current.name : patch.name,
+    description: patch.description === undefined ? current.description : patch.description,
+    startDate: patch.startDate === undefined ? current.startDate : patch.startDate,
+    endDate: patch.endDate === undefined ? current.endDate : patch.endDate,
+    status: patch.status === undefined ? current.status : patch.status,
+    instituteIds: patch.instituteIds,
+  }, institutes);
+  return patch.instituteIds === undefined ? { ...fields, instituteIds: current.instituteIds } : fields;
 }

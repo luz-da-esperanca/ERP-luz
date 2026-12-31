@@ -1,6 +1,8 @@
+import { rejectNullCharacters } from './text-validation.ts';
 import { validationFailedError } from './errors.ts';
 
 export function requireChangeReason(value: unknown): string {
+  rejectNullCharacters({ reason: value });
   const reason = typeof value === 'string' ? value.trim() : '';
   if (reason.length === 0 || reason.length > 1000) {
     throw validationFailedError([{ field: 'reason', code: reason.length === 0 ? 'REQUIRED_FIELD' : 'INVALID_LENGTH',

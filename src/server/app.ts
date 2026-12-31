@@ -54,7 +54,11 @@ export function createApp(options: AppOptions) {
         .type('application/problem+json')
         .send(createProblemFromError(applicationError, request.id));
     }
-    const status = error instanceof Error && 'statusCode' in error && error.statusCode === 400 ? 400 : 500;
+    const isInvalidRequest = error instanceof Error && (
+      ('statusCode' in error && error.statusCode === 400) ||
+      ('code' in error && error.code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE')
+    );
+    const status = isInvalidRequest ? 400 : 500;
     if (status === 500) request.log.error({ traceId: request.id }, 'Unhandled request failure');
     return reply.code(status).type('application/problem+json').send(createProblem(status, request.id));
   });

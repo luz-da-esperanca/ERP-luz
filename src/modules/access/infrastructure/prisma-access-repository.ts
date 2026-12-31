@@ -6,6 +6,7 @@ import {
   normalizeLoginIdentifier,
   type AccessProfile,
   type LoginAttemptStateRecord,
+  type SessionActivity,
   type SessionRecord,
   type UserRecord,
   type UserStatus,
@@ -125,17 +126,14 @@ export class PrismaAccessRepository implements AccessRepositoryPort {
     }
 
     await tx.userProfileAssignment.deleteMany({
-      where: { userId: record.id },
+      where: { userId: record.id, profile: { notIn: [...record.profiles] } },
     });
-
-    const assignedAt = new Date(record.updatedAt);
-    for (const profile of record.profiles) {
-      await tx.userProfileAssignment.create({
-        data: {
-          userId: record.id,
-          profile,
-          assignedAt,
-        },
+    if (record.profiles.length > 0) {
+      await tx.userProfileAssignment.createMany({
+        data: record.profiles.map((profile) => ({
+          userId: record.id, profile, assignedAt: new Date(record.updatedAt),
+        })),
+        skipDuplicates: true,
       });
     }
 
@@ -181,14 +179,22 @@ export class PrismaAccessRepository implements AccessRepositoryPort {
     sessionId: string,
     lastActivityAt: string,
     idleExpiresAt: string,
-  ): Promise<void> {
-    await this.client.session.updateMany({
-      where: { id: sessionId, revokedAt: null },
-      data: {
-        lastActivityAt: new Date(lastActivityAt),
-        idleExpiresAt: new Date(idleExpiresAt),
-      },
+  ): Promise<SessionActivity | null> {
+    const result = await this.client.session.updateMany({
+      where: { id: sessionId, revokedAt: null, lastActivityAt: { lt: new Date(lastActivityAt) } },
+      data: { lastActivityAt: new Date(lastActivityAt), idleExpiresAt: new Date(idleExpiresAt) },
     });
+    if (result.count > 0) return { lastActivityAt, idleExpiresAt };
+
+    // A later request may already have renewed the session, or logout may have won.
+    const current = await this.client.session.findUnique({
+      where: { id: sessionId, revokedAt: null },
+      select: { lastActivityAt: true, idleExpiresAt: true },
+    });
+    return current && {
+      lastActivityAt: current.lastActivityAt.toISOString(),
+      idleExpiresAt: current.idleExpiresAt.toISOString(),
+    };
   }
 
   async revokeSessionById(sessionId: string, revokedAt: string): Promise<void> {

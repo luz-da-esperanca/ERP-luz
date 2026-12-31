@@ -1,6 +1,6 @@
 import { REGISTRATION_TEXT_LIMIT } from './registration-limits.ts';
 import { validationFailedError, type FieldValidationError } from '../../shared/errors.ts';
-import { isUuidV4OrV7, isValidIsoCalendarDate } from '../../shared/identifiers-and-time.ts';
+import { isUuidV4OrV7, isValidIsoCalendarDate } from '../../shared/identifier-and-date-validation.ts';
 import { readOptionalText, readPhone } from './registration-fields.ts';
 
 export interface PersonFields {
