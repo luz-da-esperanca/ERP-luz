@@ -1,6 +1,6 @@
 # Access, Authentication, Session, and Server-Side Authorization Contract (`C-02` / `TF-01-04` / `TF-01-05`)
 
-- **Status:** Implementation candidate — independent approval pending
+- **Status:** Reviewed for TG-01-01 by Gabriel (Biel, lead) on 2026-12-31; formal cross-team approval remains outside this issue
 - **Version:** 1.1-rc.2
 - **Owner:** Alan (`@alanrcastro100`, server-side auth, profiles, and user lifecycle) with Kauã (`@Kaua-cel`, client-side login, session handling, and protected navigation)
 - **Reviewers:** Fabricio (`@Fabricio-Fontenele`) and Gabriel (lead) (`@Gabriel-afk-9`)

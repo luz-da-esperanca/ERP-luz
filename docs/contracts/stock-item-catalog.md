@@ -1,9 +1,9 @@
 # Stock Item Catalog (`TG-01-02` / `G-01`)
 
-- **Status:** Implementation candidate; Felipe's review and integrated UI acceptance pending.
+- **Status:** Reviewed for TG-01-01; backend approved by Felipe in PR #17 and integrated UI accepted through PR #20.
 - **Owner:** Erick (`@Erick-VP`). **Reviewer:** Felipe (`@FelipeeMartinns`).
-- **Version:** 0.2.0 implementation candidate; Felipe's review remains pending.
-- **Milestone amendments (2026-10-26):** Milestone 1 specified the readable-code proposal; Milestone 2 implements the code fields, sequences and additive migration below. The convention remains a technical proposal submitted for review, not prior institutional approval. Pagination documents preserved behavior. The audit interpretation records project direction supplied by Erick, separately from Felipe's pending acknowledgment.
+- **Version:** 0.2.0 reviewed implementation.
+- **Milestone amendments (2026-10-26):** Milestone 1 specified the readable-code proposal; Milestone 2 implements the code fields, sequences and additive migration below. The convention remains a technical proposal submitted for review, not prior institutional approval. Pagination documents preserved behavior. The audit interpretation records project direction supplied by Erick, separately from Felipe's review record.
 - **Requirements:** RF-EST-01, RF-EST-08, VAL-05, VAL-06, OP-01, OP-02, OP-03, OP-05, AC-40, AC-50, AC-52.
 - **Dependencies:** [common API](common-api-contracts.md), [identifiers](common-identifiers.md), [errors](common-errors.md), [access](access-and-session.md), and C-03's shared transaction/audit/idempotency ports.
 
@@ -244,7 +244,7 @@ Field validation codes include `INVALID_LENGTH`, `INVALID_UNIT_PRECISION`, `REFE
 - A native Node TypeScript subprocess verifies catalog loading, protected HTTP access and exact arithmetic outside Vitest's TypeScript transform.
 - PostgreSQL integration tests apply the complete migration history to a disposable database and exercise persistence across app instances, constraints, rollback, concurrent retries and stale edits.
 - The migration only adds catalog/item/revision tables and constraints. It modifies no existing business table, user profile or audit mechanism. Keep it together with the API/adapters when reviewing the change. Older application code can run with the additional tables; do not drop them as an automatic rollback.
-- TG-01-05's actual UI integration and Felipe's independent review remain required for acceptance. There is no frontend integration claim in this implementation candidate.
+- TG-01-05's integrated UI acceptance is recorded through PR #20. Felipe's backend approval is recorded in PR #17. Institutional precision and conversion rules remain pending under LAC-06 and are not resolved by this implementation.
 
 ### Historical local verification evidence (2026-10-25 / 0.1.0)
 

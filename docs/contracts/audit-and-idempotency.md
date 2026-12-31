@@ -1,6 +1,6 @@
 # Audit and operation confirmations (C-03)
 
-**TG-01-03 / #8** · Technical review candidate · Owner Felipe · Review by Biel
+**TG-01-03 / #8** · Technical review completed for TG-01-01 on 2026-12-31 · Owner Felipe · Reviewed by Gabriel (Biel, lead)
 
 The [shared ports](../../src/modules/shared/audit-and-idempotency.ts) cover RF-ACS-04/05 and OP-01/02. They are internal to the monolith. They grant no permissions and expose no public audit endpoint.
 

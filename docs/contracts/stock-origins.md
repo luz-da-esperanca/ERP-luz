@@ -1,6 +1,6 @@
 # Stock Origins Contract (`G-02` / `RF-EST-02` / `TG-01-04`)
 
-- **Status:** Implementation candidate — review pending
+- **Status:** Reviewed for TG-01-01 — implementation integrated and technically accepted; institutional decisions remain pending
 - **Version:** 0.1.0
 - **Owner:** Samuel (`@Zidan-09`)
 - **Reviewers:** Paulo (`@PaulEvezely`)
