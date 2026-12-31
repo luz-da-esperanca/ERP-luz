@@ -1,27 +1,29 @@
 # January 2027 Development Plan — ERP Social Luz da Esperança
 
 - **Date:** 2026-12-31
-- **Version:** 2.0 — one-month rebaseline
+- **Version:** 2.1 — January assignments and review
 - **Planning period:** 2027-01-01 to 2027-01-31, with execution from 2027-01-04 to 2027-01-29
 - **Technical baseline:** `develop` at commit `c9f1a56`, with the full CI suite passing on that commit
 - **Supersedes:** `PLANO_DESENVOLVIMENTO_ATUALIZADO.md` and `CRONOGRAMA_DESENVOLVIMENTO_REVISADO.md` (both dated 2026-12-10)
 - **Principal references:** `docs/PRD-ERP-Luz-da-Esperanca-v1.1.md`, `docs/ERS — ERP Social Luz da Esperança.md`, `docs/team-docs/Product-Backlog-ERP-Geral.md`, `docs/team-docs/Sprint-Planning-ERP-Geral.md`, `docs/contracts/pending-institutional-decisions.md`
-- **Leadership:** Fabricio (`@Fabricio-Fontenele`) and Gabriel (Biel, lead) (`@Gabriel-afk-9`), both leading and developing
+- **Leadership:** Fabricio (`@Fabricio-Fontenele`) and Gabriel (Biel, lead) (`@Gabriel-afk-9`), both implementing, reviewing, and coordinating
 - **Document status:** Work plan for the January technical delivery; it does not replace institutional acceptance, production approval, or the canonical requirements documents
+- **Português (Brasil)** — [Versão em português](./pt-br/plano-desenvolvimento.md)
 
 ---
 
 ## 1. Purpose and baseline
 
-This plan replaces the December recovery plan with a one-month delivery window ending on 2027-01-31. The target is an integrated, navigable MVP slice using synthetic data only, not a declaration that the complete ERP is finished.
+This plan replaces the December recovery plan with a one-month delivery window ending on 2027-01-29, with contingency through 2027-01-31. The target is an integrated, navigable MVP slice using synthetic data only, not a declaration that the complete ERP is finished.
 
 The plan starts from the verified state on `develop`:
 
 - Common contracts, executable monolith, shared environment, six ADRs, and the domain glossary are integrated.
-- Access and session control (C-02), audit and operation confirmations (C-03), family/person/link registration (PB-03/PB-04), projects (PB-12), the item catalog (G-01), stock origins (G-02), and their interfaces are integrated.
+- Access and sessions (C-02), audit and operation confirmations (C-03), registration (PB-03/PB-04), the catalog (G-01), and stock origins (G-02) are integrated.
+- PB-12 provides the [institute and project API](../../src/modules/activities/http/projects-routes.ts). [Client navigation](../../src/client/navigation/routes.ts) has no project management screen. PB-13 must show how operators select an existing project.
 - The first planning sprint/cycle (S1/Cycle 1) is technically closed, with its review evidence consolidated in `develop`.
-- C-01 remains formally open through issue #11 and PR #28, pending Fabricio's review; nothing in this plan presumes that ratification.
-- The remaining work is still substantial: the closed S1 tasks represent the first cycle, not the whole project.
+- C-01 remains formally open through issue #11 and PR #28, pending Fabricio's review.
+- The team still needs to integrate the remaining flows in section 4.
 
 ## 2. January objective
 
@@ -35,22 +37,22 @@ This delivery does not authorize production use, decommissioning of Bússola Soc
 
 ## 3. Team and responsibilities
 
-The development capacity is **seven developers**. The two leaders also write production code, but they keep explicit review and coordination responsibilities.
+January has **six developers**. Fabricio works with Gabriel (dev). Gabriel (Biel) works with Erick, Felipe, and Paulo. Both leaders implement features, review PRs, and coordinate integration within the same weekly hours. This roster and the [January schedule](./cronograma_desenvolvimento.md) supersede the review-only leadership roles, assignments, and dates in the [earlier sprint plan](../team-docs/Sprint-Planning-ERP-Geral.md) and [backlog](../team-docs/Product-Backlog-ERP-Geral.md). Keep the backlog dependencies and acceptance criteria.
 
-| Person | Primary assignment in January |
-| --- | --- |
-| **Fabricio (leader + developer)** | Attendance and eligibility core (PB-15, PB-17–PB-20), technical leadership, cross-team unblocking, and review |
-| **Gabriel (Biel, leader + developer)** | Activities and participation (PB-13/PB-14/PB-16), integration of eligibility and delivery (C-04), consolidated history (C-05), technical leadership, and review |
-| **Gabriel (dev)** | Registration search and links (PB-05/PB-06), own-module history supply (PB-23), and the Bússola mapping/import slice (C-07/C-08) |
-| **Alan** | Social assessment record (PB-07–PB-11), eligibility listings (PB-21), and reach report support (C-06) |
-| **Erick** | Point-in-time services (G-03), lots and balance (G-07), delivery preparation/confirmation (G-10/G-11), and reversal (G-13) |
-| **Felipe** | Inventory and Bazar transfer (G-08/G-09), transactional/idempotency work in G-11, stock/delivery reports (G-14), and reach consolidation (C-06) |
-| **Paulo** | Home visit and corrections (G-04/G-05), stock entry (G-06), delivery exceptions (G-12), history supply (G-15), and operations (C-09) |
-| **Both leaders** | Final homologation slice (C-10), integration decisions, review, and evidence consolidation |
+| Developer | January implementation | Planned reviews |
+| --- | --- | --- |
+| **Fabricio (lead)** | Mobile attendance (PB-15), corrections, frequency, policy, and eligibility (PB-17–PB-20) | PB-06, PB-13/PB-14, PB-16, C-05, C-07/C-08 |
+| **Gabriel (Biel, lead)** | Activities and participation (PB-13/PB-14), attendance outside the roster (PB-16), eligibility and delivery integration (C-04), consolidated history (C-05) | PB-15, PB-17–PB-20, G-12 |
+| **Gabriel (dev)** | Search and links (PB-05/PB-06), assessment details, versions and protection (PB-09–PB-11), eligibility listings (PB-21), history (PB-23), Bússola mapping and conditional import (C-07/C-08) | PB-07, G-04/G-05, G-15, C-04 |
+| **Erick** | Household and economic data (PB-08), services (G-03), lots and balance (G-07), preparation and confirmation (G-10/G-11), reversal (G-13) | PB-05, PB-21, G-08/G-09, C-09 |
+| **Felipe** | Personal sizes (PB-07), inventory and Bazar transfers (G-08/G-09), transactions and idempotency (G-11), stock and delivery reports (G-14), reach (C-06) | PB-08, PB-23, G-03, G-06/G-07, G-13 |
+| **Paulo** | Visits and corrections (G-04/G-05), stock entry (G-06), delivery exceptions (G-12), history (G-15), operations (C-09) | PB-09–PB-11, G-10/G-11, G-14, C-06 |
+
+Both leaders prepare C-10 evidence and coordinate integration. Felipe reviews the joint evidence package.
 
 ### Review rule
 
-No one approves their own work. When two developers collaborate, a third developer or a leader who did not participate in the change reviews it. The leaders may review each other's implementation work, but a change made by both leaders requires a non-participating reviewer.
+Fabricio implements PB-15 and Biel reviews it. Biel implements PB-16 and Fabricio reviews it. Keep their PRs separate. Assign an independent reviewer before implementation. If the reviewer contributes to the change, reassign review to another developer who did not participate. This also applies to joint work by both leaders, including C-04.
 
 ### Newcomer track
 
@@ -83,7 +85,8 @@ They are not assigned sole ownership of critical business rules, delivery transa
 - Health, religion, and other sensitive fields remain disabled until the applicable institutional decisions are approved.
 - Real personal data remains prohibited until the corresponding institutional and LGPD decisions are approved.
 - Bússola migration can only be reported as complete with a real source, stable identifiers, and reconciliation. Synthetic rehearsal never completes migration.
-- Deseirable reserve items (`F-R02..F-R06`, `G-R01..G-R04`, `C-R01/C-R02`) are not committed to January.
+- F-R01 still requires scope reconciliation under RF-CAD-07. No automatic merge of people or families is planned.
+- Reserve items (`F-R02..F-R06`, `G-R01..G-R04`, `C-R01/C-R02`) are outside the January commitment.
 - Production rollout, Bússola decommissioning, and final institutional acceptance have their own flows.
 
 ### Out of scope
@@ -92,18 +95,12 @@ Financial donations/CRM, commercial Bazar sales and cash management, Escola Esp�
 
 ## 5. Critical path
 
-The schedule respects these dependencies:
+Use the [schedule, section 9](./cronograma_desenvolvimento.md#9-dependency-gates) for prerequisites. Prepare interfaces and queries against agreed contracts, then verify them with the integrated modules and synthetic data.
 
-- `PB-06 → PB-08/PB-09 → PB-10/PB-11`
-- `PB-13/PB-14 → PB-15/PB-16 → PB-17`
-- `PB-17 + PB-19 → PB-20`
-- `PB-20 + PB-09 + G-07 → G-10`
-- `G-10 + G-03 → G-11 → G-13`
-- `PB-23 + G-15 → C-05 → C-06`
-- `C-07 → C-08`
-- `C-04 + C-05 + C-06 + C-08 (when available) + C-09 + G-13 → C-10`
-
-Interfaces and queries may be prepared against agreed contracts before their dependencies are fully integrated, but their acceptance requires real integration.
+- **Attendance.** PB-15 unlocks PB-16 and PB-17 in parallel. PB-17 feeds frequency (PB-18) and eligibility (PB-20).
+- **Delivery.** Biel coordinates the [C-04 draft](../contracts/eligibility-and-delivery.md). Fabricio and Erick must record both sides of the agreement before integration. Validate it with PB-20, G-11, and G-12.
+- **Reporting.** Rehearse confirmation and reversal early in week 3. G-13 feeds G-14 and G-15. Gabriel (dev) supplies PB-23 for Biel to combine with G-15 in C-05 before Felipe consolidates C-06.
+- **Acceptance.** Both leaders prepare C-10 evidence. Full C-10 requires C-08 even if the synthetic demonstration proceeds with migration pending.
 
 ## 6. Engineering requirements
 
@@ -134,9 +131,9 @@ Every behavioral change follows the repository workflow:
 
 | Risk | Response |
 | --- | --- |
-| Four weeks are not enough for the integrated slice | Confirm capacity on 2027-01-08; redistribute work immediately when a critical path slips |
+| Work exceeds available hours | Check capacity per person on 2027-01-08. Rebalance work and record any unmet criteria without moving milestones or borrowing stabilization time |
 | Leaders are overloaded by review plus implementation | Reserve explicit review windows and move non-critical work to other developers |
-| Eligibility policy remains institutionally undefined | Keep the engine parameterized, use labeled synthetic policies in tests, and return `Pending` when evidence is insufficient |
+| Eligibility policy remains institutionally undefined | Keep the engine parameterized, use labeled synthetic policies in tests, and return `Pending` when policy or evidence is insufficient |
 | Bússola source remains unavailable | Keep C-07/C-08 as documented blockers; never report a synthetic import as completed migration |
 | Integration is left to the last week | The 2027-01-22 checkpoint requires a candidate version and an end-to-end rehearsal |
 | Newcomer work disrupts the critical path | Keep their work supervised, non-blocking, and based on synthetic scenarios |
@@ -145,6 +142,7 @@ Every behavioral change follows the repository workflow:
 ## 9. Reporting and change control
 
 - Weekly checkpoints on 2027-01-08, 2027-01-15, and 2027-01-22.
-- Final stabilization from 2027-01-25 to 2027-01-29, with no new feature unless both leaders explicitly approve it.
+- Freeze scope at the 2027-01-22 rehearsal. Reserve 2027-01-25 to 2027-01-29 for stabilization, documentation, rehearsal, and demonstration. Only from 2027-01-25 to 2027-01-27 may both leaders jointly approve a feature exception. Record its impact and tests. Independent PR approval still applies.
+- Keep all dates fixed. If required checks fail, record a partial demonstration on 2027-01-29.
 - Any blocker is recorded with owner and impact, never hidden as completed work.
 - The schedule document defines the concrete windows and acceptance checkpoints for this plan.
