@@ -175,8 +175,12 @@ it('uses the audited unit of each persisted revision without converting historic
   expect(current.unit).toMatchObject({ id: pieceId, precision: 0 });
   const total = Quantity.parse('0.1', previous.unit).add(Quantity.parse('0.2', previous.unit));
   expect(total.toString()).toBe('0.300');
-  expect(() => Quantity.parse('0.1', current.unit)).toThrow();
-  expect(() => total.add(Quantity.parse('1', current.unit))).toThrow();
+  expect(() => Quantity.parse('0.1', current.unit)).toThrow(
+    expect.objectContaining({ errors: [expect.objectContaining({ code: 'EXCESS_PRECISION' })] }),
+  );
+  expect(() => total.add(Quantity.parse('1', current.unit))).toThrow(
+    expect.objectContaining({ errors: [expect.objectContaining({ code: 'UNIT_MISMATCH' })] }),
+  );
 
   const trail = await new PrismaAuditTrail(database.client).listByEntity('STOCK_ITEM', original.id);
   expect(trail.filter((entry) => entry.operationId === operationId)).toMatchObject([{
