@@ -1,6 +1,6 @@
 # Eligibility and delivery (C-04)
 
-**Draft for cross-team review.** The producer and consumer agreement is still pending. This document records the S1 review proposal from [the ERS](../ERS%20%E2%80%94%20ERP%20Social%20Luz%20da%20Esperan%C3%A7a.md#L816-L826), [C-04](../team-docs/Product-Backlog-ERP-Geral.md#L517-L525) and the [revised allocation](../plans/PLANO_DESENVOLVIMENTO_ATUALIZADO.md#L102-L121).
+**Draft for cross-team review.** The producer and consumer agreement is still pending. This document records the S1 review proposal from [the ERS](../ERS%20%E2%80%94%20ERP%20Social%20Luz%20da%20Esperan%C3%A7a.md#L816-L826), [C-04](../team-docs/Product-Backlog-ERP-Geral.md#L517-L525) and the [January allocation](../plans/plano_desenvolvimento.md).
 
 ## Responsibilities
 
