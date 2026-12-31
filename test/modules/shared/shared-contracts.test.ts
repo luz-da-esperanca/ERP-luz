@@ -80,6 +80,23 @@ describe('RFC 9457 Problem Details mapping (C-01 / ADR-0002)', () => {
 });
 
 describe('Idempotency store (C-03 / OP-02)', () => {
+  it('replays the original confirmation after callers edit previous results', async () => {
+    const store = new InMemoryIdempotencyStore();
+    const request = {
+      actorId: 'actor', operationId: generateUuidV7(), operationType: 'CORRECT_RECORD',
+      payload: { count: 2 },
+      run: async () => ({ statusCode: 200, body: { record: { count: 2 } } }),
+    };
+    const first = await store.execute(request);
+    first.body.record.count = 3;
+    const replay = await store.execute(request);
+    expect.soft(replay.body.record.count).toBe(2);
+    replay.body.record.count = 4;
+    expect(await store.execute(request)).toEqual({
+      statusCode: 200, body: { record: { count: 2 } }, replayed: true,
+    });
+  });
+
   it('executes overlapping confirmations once in the in-memory adapter', async () => {
     const store = new InMemoryIdempotencyStore();
     let executions = 0;
@@ -137,6 +154,22 @@ describe('Idempotency store (C-03 / OP-02)', () => {
 });
 
 describe('Audit trail (C-03 / RF-ACS-04 / RF-ACS-05 / VAL-10)', () => {
+  it('keeps stored evidence independent of every returned snapshot', async () => {
+    const audit = new InMemoryAuditTrail();
+    const entry = await audit.record({
+      actorId: 'actor', entityType: 'RECORD', entityId: 'record', action: 'CANCEL',
+      before: { active: true }, after: { active: false }, reason: 'Duplicate record.',
+    });
+    const history = await audit.listByEntity('RECORD', 'record');
+    for (const result of [entry, ...history, ...audit.all()]) {
+      if (result.before) result.before.active = false;
+      if (result.after) result.after.active = true;
+    }
+    expect(await audit.listByEntity('RECORD', 'record')).toMatchObject([
+      { before: { active: true }, after: { active: false } },
+    ]);
+  });
+
   it.each([
     { action: 'CREATE', before: null, after: null },
     { action: 'CORRECT', before: null, after: { count: 1 } },

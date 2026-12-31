@@ -13,14 +13,14 @@ export class InMemoryAuditTrail implements AuditTrailPort {
 
   async record(input: AuditRecordInput): Promise<AuditEntry> {
     const entry = validateAndBuildAuditEntry(input, this.clock);
-    this.entries.push(entry);
+    this.entries.push(structuredClone(entry));
     return entry;
   }
 
   async listByEntity(entityType: string, entityId: string): Promise<readonly AuditEntry[]> {
-    return this.entries.filter(
+    return structuredClone(this.entries.filter(
       (entry) => entry.entityType === entityType && entry.entityId === entityId,
-    );
+    ));
   }
 
   checkpoint(): () => void {
@@ -29,7 +29,7 @@ export class InMemoryAuditTrail implements AuditTrailPort {
   }
 
   all(): readonly AuditEntry[] {
-    return [...this.entries];
+    return structuredClone(this.entries);
   }
 }
 
@@ -79,7 +79,7 @@ export class InMemoryIdempotencyStore implements IdempotencyPort {
         return {
           statusCode: existing.statusCode,
           // The matching operation scope/digest binds this stored result to its original response contract; persistence erases T.
-          body: existing.body as T,
+          body: structuredClone(existing.body) as T,
           replayed: true,
         };
       }
@@ -89,7 +89,7 @@ export class InMemoryIdempotencyStore implements IdempotencyPort {
         secretHash: request.secret === undefined ? null : hashPassword(request.secret),
         payloadDigest,
         statusCode: outcome.statusCode,
-        body: outcome.body,
+        body: structuredClone(outcome.body),
       });
 
       return {
